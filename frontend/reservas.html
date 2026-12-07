@@ -28,8 +28,7 @@
         <a href="inventario.html">Inventario</a>
       </nav>
 
-      <a href="login.html" id="btnCerrarSesion">Cerrar sesión</a>
-       
+      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
 
     </aside>
 
@@ -39,71 +38,49 @@
 
         <div>
           <h1>Reservas</h1>
-          <p>Gestión de reservas del restaurante</p>
+          <p id="descripcionHorario">Gestión de reservas del restaurante</p>
         </div>
 
-        <button
-          id="btnNuevaReserva"
-          class="small-button"
-        >
+        <button id="btnNuevaReserva" class="small-button" type="button">
           + Nueva reserva
         </button>
 
       </header>
 
 
-      <!-- FORMULARIO -->
+      <!-- AVISOS (éxito / error) -->
 
-      <section
-        id="formularioReserva"
-        class="form-card hidden"
-      >
+      <div id="avisoReservas" class="aviso hidden" role="status" aria-live="polite"></div>
 
-        <h3>Registrar reserva</h3>
 
-        <form id="formReserva">
+      <!-- FORMULARIO CREAR / EDITAR -->
+
+      <section id="formularioReserva" class="form-card hidden" aria-labelledby="tituloFormularioReserva">
+
+        <h3 id="tituloFormularioReserva">Registrar reserva</h3>
+
+        <form id="formReserva" novalidate>
 
           <div class="form-row">
 
             <div class="form-group">
-              <label for="clienteReserva">
-                Cliente
-              </label>
-
-              <input
-                type="text"
-                id="clienteReserva"
-                placeholder="Nombre del cliente"
-                required
-              >
+              <label for="clienteReserva">Cliente</label>
+              <input type="text" id="clienteReserva" name="cliente" maxlength="100"
+                     placeholder="Nombre del cliente" autocomplete="off">
+              <small class="field-error" data-error-de="cliente"></small>
             </div>
 
-
             <div class="form-group">
-              <label for="telefonoReserva">
-                Teléfono
-              </label>
-
-              <input
-                type="text"
-                id="telefonoReserva"
-                placeholder="809-000-0000"
-                required
-              >
+              <label for="telefonoReserva">Teléfono</label>
+              <input type="tel" id="telefonoReserva" name="telefono" maxlength="30"
+                     placeholder="809-000-0000" autocomplete="off">
+              <small class="field-error" data-error-de="telefono"></small>
             </div>
 
-
             <div class="form-group">
-              <label for="personasReserva">
-                Personas
-              </label>
-
-              <input
-                type="number"
-                id="personasReserva"
-                min="1"
-                required
-              >
+              <label for="personasReserva">Personas</label>
+              <input type="number" id="personasReserva" name="personas" min="1" step="1">
+              <small class="field-error" data-error-de="personas"></small>
             </div>
 
           </div>
@@ -112,94 +89,61 @@
           <div class="form-row">
 
             <div class="form-group">
-              <label for="fechaReserva">
-                Fecha
-              </label>
-
-              <input
-                type="date"
-                id="fechaReserva"
-                required
-              >
+              <label for="fechaReserva">Fecha</label>
+              <input type="date" id="fechaReserva" name="fecha">
+              <small class="field-error" data-error-de="fecha"></small>
             </div>
 
-
             <div class="form-group">
-              <label for="horaReserva">
-                Hora
-              </label>
-
-              <input
-                type="time"
-                id="horaReserva"
-                required
-              >
+              <label for="horaReserva">Hora de llegada</label>
+              <input type="time" id="horaReserva" name="hora" step="300">
+              <small class="field-hint" id="ayudaHora"></small>
+              <small class="field-error" data-error-de="hora"></small>
             </div>
 
-
-            <div class="form-group">
-              <label for="mesaReserva">
-                Mesa
-              </label>
-
-              <select
-                id="mesaReserva"
-                required
-              >
-                <option value="">
-                  Seleccione una mesa
-                </option>
+            <div class="form-group" id="grupoEstadoReserva">
+              <label for="estadoReserva">Estado inicial</label>
+              <select id="estadoReserva" name="estado">
+                <option value="Pendiente">Pendiente</option>
+                <option value="Confirmada">Confirmada</option>
               </select>
+              <small class="field-error" data-error-de="estado"></small>
             </div>
 
           </div>
 
 
-          <div class="form-row">
+          <div class="form-row form-row-mesa">
 
             <div class="form-group">
-              <label for="estadoReserva">
-                Estado
-              </label>
-
-              <select
-                id="estadoReserva"
-                required
-              >
-                <option value="Pendiente">
-                  Pendiente
-                </option>
-
-                <option value="Confirmada">
-                  Confirmada
-                </option>
-
-                <option value="Cancelada">
-                  Cancelada
-                </option>
+              <label for="mesaReserva">Mesa</label>
+              <select id="mesaReserva" name="mesa_id" disabled>
+                <option value="">Indique fecha, hora y personas</option>
               </select>
+              <small class="field-hint" id="ayudaMesa"></small>
+              <small class="field-error" data-error-de="mesa_id"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="notasReserva">Notas (opcional)</label>
+              <textarea id="notasReserva" name="notas" maxlength="255" rows="2"
+                        placeholder="Ocasión especial, alergias, preferencias..."></textarea>
+              <small class="field-error" data-error-de="notas"></small>
             </div>
 
           </div>
+
+
+          <p id="errorFormularioReserva" class="form-error hidden" role="alert"></p>
 
 
           <div class="form-actions">
-
-            <button
-              type="submit"
-              class="small-button"
-            >
+            <button type="submit" id="btnGuardarReserva" class="small-button">
               Guardar reserva
             </button>
-
-            <button
-              type="button"
-              id="btnCancelarReserva"
-              class="secondary-button"
-            >
+            <button type="button" id="btnCancelarReserva" class="secondary-button">
               Cancelar
             </button>
-
           </div>
 
         </form>
@@ -207,12 +151,54 @@
       </section>
 
 
+      <!-- DETALLE DE UNA RESERVA -->
+
+      <section id="detalleReserva" class="form-card detail-card hidden" aria-labelledby="tituloDetalleReserva">
+        <div class="detail-header">
+          <h3 id="tituloDetalleReserva">Detalle de la reserva</h3>
+          <button type="button" id="btnCerrarDetalle" class="secondary-button">Cerrar</button>
+        </div>
+        <div id="contenidoDetalle"></div>
+        <div id="accionesDetalle" class="table-actions"></div>
+      </section>
+
+
+      <!-- FILTROS -->
+
+      <section class="filters-bar" aria-label="Filtros de reservas">
+
+        <div class="form-group">
+          <label for="filtroFecha">Fecha</label>
+          <input type="date" id="filtroFecha">
+        </div>
+
+        <div class="form-group">
+          <label for="filtroEstado">Estado</label>
+          <select id="filtroEstado">
+            <option value="">Todos</option>
+          </select>
+        </div>
+
+        <div class="form-group filter-search">
+          <label for="filtroTexto">Buscar</label>
+          <input type="search" id="filtroTexto" placeholder="Cliente o teléfono" maxlength="100">
+        </div>
+
+        <label class="filter-check">
+          <input type="checkbox" id="filtroAnteriores">
+          Incluir fechas anteriores
+        </label>
+
+        <button type="button" id="btnLimpiarFiltros" class="secondary-button">Limpiar</button>
+
+      </section>
+
+      <p id="resumenReservas" class="list-summary"></p>
+
+
       <!-- LISTADO -->
 
-      <section
-        id="listaReservas"
-        class="reservations-grid"
-      >
+      <section id="listaReservas" class="reservations-grid">
         <p>Cargando reservas...</p>
       </section>
 
@@ -221,8 +207,8 @@
   </div>
 
 
-  <script src="js/app.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/reservas.js"></script>
 
 </body>
 </html>
