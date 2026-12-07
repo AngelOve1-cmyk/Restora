@@ -1,4 +1,7 @@
 const pool = require('../config/database');
+const configReservas = require('../config/reservas');
+const { fechaLocal, horaLocal } = require('../utils/tiempo');
+const { resumirReservasDelDia } = require('../utils/ocupacion');
 
 /*
   Estado FÍSICO actual de la mesa. "Reservada" ya no se guarda:
@@ -14,6 +17,12 @@ function validarEstadoMesa(estado) {
 
 /* =========================================
    OBTENER TODAS LAS MESAS
+
+   Además de los campos de la tabla (sin cambios), cada mesa
+   incluye dos campos CALCULADOS a partir de las reservas:
+     reservas_hoy: reservas activas de hoy que aún no terminaron
+     alerta:       reserva en curso o próxima (ver utils/ocupacion.js)
+   El estado físico (`estado`) no se modifica.
 ========================================= */
 
 const obtenerMesas = async (req, res) => {
@@ -23,7 +32,37 @@ const obtenerMesas = async (req, res) => {
       'SELECT * FROM mesas ORDER BY numero ASC'
     );
 
-    res.json(mesas);
+    const ahoraFecha = new Date();
+    const ahora = { fecha: fechaLocal(ahoraFecha), hora: horaLocal(ahoraFecha) };
+    const duracion = Number(configReservas.DURACION_MINUTOS);
+
+    const [reservasHoy] = await pool.query(`
+      SELECT
+        id,
+        mesa_id,
+        cliente,
+        personas,
+        estado,
+        TIME_FORMAT(hora, '%H:%i') AS hora,
+        TIME_FORMAT(ADDTIME(hora, SEC_TO_TIME(${duracion} * 60)), '%H:%i') AS hora_fin
+      FROM reservas
+      WHERE fecha = ?
+        AND estado IN (?)
+      ORDER BY hora ASC
+    `, [ahora.fecha, configReservas.ESTADOS_ACTIVOS]);
+
+    const resultado = mesas.map((mesa) => ({
+      ...mesa,
+      ...resumirReservasDelDia(
+        reservasHoy
+          .filter((r) => r.mesa_id === mesa.id)
+          .map(({ mesa_id, ...r }) => r),
+        ahora,
+        { minutosAviso: configReservas.MINUTOS_AVISO_PROXIMA, estadoFisico: mesa.estado }
+      )
+    }));
+
+    res.json(resultado);
 
   } catch (error) {
 

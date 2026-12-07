@@ -31,6 +31,28 @@ const ESTADOS_REQUIEREN_HORA_CUMPLIDA = ['Completada', 'No asistió'];
 // Una reserva confirmada debe cancelarse antes de poder eliminarse
 const ESTADOS_NO_ELIMINABLES = ['Confirmada'];
 
+/*
+  Mismo teléfono con dos reservas activas que se solapan (en
+  cualquier mesa):
+    'advertir'   -> 409 con los datos de la reserva existente; el
+                    empleado puede confirmar y registrar igualmente.
+    'bloquear'   -> 409 sin opción de confirmar.
+    'desactivar' -> no se comprueba.
+*/
+const MODOS_DUPLICADOS_TELEFONO = ['advertir', 'bloquear', 'desactivar'];
+const DUPLICADOS_TELEFONO = process.env.RESERVA_DUPLICADOS_TELEFONO || 'advertir';
+
+if (!MODOS_DUPLICADOS_TELEFONO.includes(DUPLICADOS_TELEFONO)) {
+  throw new Error(
+    `RESERVA_DUPLICADOS_TELEFONO="${DUPLICADOS_TELEFONO}" no es válido. ` +
+    `Valores permitidos: ${MODOS_DUPLICADOS_TELEFONO.join(', ')}`
+  );
+}
+
+// Minutos antes del inicio en que una reserva se considera "próxima"
+// y la página de Mesas muestra un aviso.
+const MINUTOS_AVISO_PROXIMA = Number(process.env.RESERVA_AVISO_MIN) || 30;
+
 module.exports = {
   DURACION_MINUTOS,
   HORA_APERTURA,
@@ -42,5 +64,9 @@ module.exports = {
   ESTADOS_INICIALES,
   TRANSICIONES,
   ESTADOS_REQUIEREN_HORA_CUMPLIDA,
-  ESTADOS_NO_ELIMINABLES
+  ESTADOS_NO_ELIMINABLES,
+  MODOS_DUPLICADOS_TELEFONO,
+  // Se lee en cada petición (las pruebas pueden cambiarlo en caliente)
+  DUPLICADOS_TELEFONO,
+  MINUTOS_AVISO_PROXIMA
 };

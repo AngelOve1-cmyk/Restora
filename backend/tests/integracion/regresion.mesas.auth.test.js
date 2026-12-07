@@ -33,6 +33,17 @@ describe('Mesas (regresión)', () => {
     assert.deepEqual(body.map((m) => m.numero), [1, 2, 3, 4, 5]);
   });
 
+  it('GET /api/mesas mantiene los campos originales y solo añade reservas_hoy y alerta', async () => {
+    const { body } = await api('GET', '/api/mesas');
+    assert.deepEqual(Object.keys(body[0]).sort(), ['alerta', 'capacidad', 'estado', 'id', 'numero', 'reservas_hoy']);
+    assert.deepEqual(body[0].reservas_hoy, []);
+    assert.equal(body[0].alerta, null);
+
+    // GET /api/mesas/:id no cambia
+    const { body: una } = await api('GET', '/api/mesas/1');
+    assert.deepEqual(Object.keys(una).sort(), ['capacidad', 'estado', 'id', 'numero']);
+  });
+
   it('crea, consulta, actualiza y elimina una mesa', async () => {
     let r = await api('POST', '/api/mesas', { numero: 10, capacidad: 4, estado: 'Disponible' });
     assert.equal(r.status, 201);

@@ -4,6 +4,7 @@ const router = express.Router();
 
 const {
   obtenerConfiguracion,
+  obtenerPorCerrar,
   obtenerReservas,
   obtenerDisponibilidad,
   obtenerReservaPorId,
@@ -17,6 +18,7 @@ const {
 // interprete como un identificador.
 router.get('/configuracion', obtenerConfiguracion);
 router.get('/disponibilidad', obtenerDisponibilidad);
+router.get('/por-cerrar', obtenerPorCerrar);
 
 router.get('/', obtenerReservas);
 router.get('/:id', obtenerReservaPorId);

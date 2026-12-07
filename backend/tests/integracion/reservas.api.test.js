@@ -194,13 +194,14 @@ describe('Solapamientos de horario (duración 120 min)', () => {
     assert.equal((await crear({ fecha: enDias(9), hora: '14:00', mesa_id: 4 })).status, 201);
   });
 
-  it('impide que el mismo teléfono tenga dos reservas solapadas (aunque sea otra mesa)', async () => {
+  it('advierte si el mismo teléfono tiene otra reserva solapada (aunque sea otra mesa)', async () => {
     const telefono = '(809) 777-1111';
     assert.equal((await crear({ telefono, hora: '13:00', mesa_id: 4 })).status, 201);
 
     // Mismo número escrito distinto, otra mesa, horario solapado
     const { status, body } = await crear({ telefono: '809.777.1111', hora: '14:00', mesa_id: 5 });
     assert.equal(status, 409);
+    assert.equal(body.codigo, 'posible_duplicado');
     assert.match(body.mensaje, /teléfono/);
 
     // Sin solapamiento sí se permite

@@ -33,6 +33,34 @@ function soloDigitos(texto) {
   return String(texto).replace(/\D/g, '');
 }
 
+/*
+  Clave para comparar teléfonos: solo dígitos y, si hay más de 10,
+  los 10 últimos. Así '+1 (809) 555-1234', '1-809-555-1234' y
+  '809.555.1234' se consideran el mismo número.
+*/
+function claveTelefono(texto) {
+  return soloDigitos(texto).slice(-10);
+}
+
+/*
+  Campo opcional `confirmar_duplicados`: ids de las reservas del mismo
+  teléfono que el empleado vio en la advertencia y aceptó.
+  Devuelve { error, ids }.
+*/
+function validarConfirmacionDuplicados(valor) {
+  if (valor === undefined || valor === null) return { error: null, ids: [] };
+
+  const valido = Array.isArray(valor) &&
+    valor.length <= 20 &&
+    valor.every((id) => esEntero(id) && Number(id) >= 1);
+
+  if (!valido) {
+    return { error: 'confirmar_duplicados debe ser una lista de ids de reservas', ids: [] };
+  }
+
+  return { error: null, ids: valor.map(Number) };
+}
+
 /* ---------- Campos individuales (devuelven mensaje o null) ---------- */
 
 function validarCliente(valor) {
@@ -244,5 +272,7 @@ module.exports = {
   validarConsultaDisponibilidad,
   validarFiltros,
   ultimaHoraInicio,
-  soloDigitos
+  soloDigitos,
+  claveTelefono,
+  validarConfirmacionDuplicados
 };

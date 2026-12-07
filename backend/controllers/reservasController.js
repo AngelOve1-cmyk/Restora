@@ -1,6 +1,6 @@
 const pool = require('../config/database');
 const config = require('../config/reservas');
-const { conTransaccion } = require('../utils/transaccion');
+const { conTransaccion, obtenerBloqueo } = require('../utils/transaccion');
 const { ErrorHttp, responderError } = require('../utils/errores');
 const { fechaLocal, horaLocal, compararMomentos, aMinutos, deMinutos } = require('../utils/tiempo');
 const {
@@ -10,7 +10,8 @@ const {
   validarConsultaDisponibilidad,
   validarFiltros,
   ultimaHoraInicio,
-  soloDigitos
+  claveTelefono,
+  validarConfirmacionDuplicados
 } = require('../validators/reservasValidator');
 
 
@@ -55,6 +56,7 @@ function horaCumplida(reserva, ahora) {
 */
 function decorarReserva(reserva, ahora = ahoraServidor()) {
   const cumplida = horaCumplida(reserva, ahora);
+  const activa = config.ESTADOS_ACTIVOS.includes(reserva.estado);
 
   const transiciones = (config.TRANSICIONES[reserva.estado] || []).filter(
     (estado) => cumplida || !config.ESTADOS_REQUIEREN_HORA_CUMPLIDA.includes(estado)
@@ -63,9 +65,12 @@ function decorarReserva(reserva, ahora = ahoraServidor()) {
   return {
     ...reserva,
     duracion_minutos: DURACION,
-    activa: config.ESTADOS_ACTIVOS.includes(reserva.estado),
-    editable: config.ESTADOS_ACTIVOS.includes(reserva.estado),
+    activa,
+    editable: activa,
     eliminable: !config.ESTADOS_NO_ELIMINABLES.includes(reserva.estado),
+    // Sigue Pendiente/Confirmada pero su horario ya terminó: alguien
+    // debe cerrarla (Completada, No asistió o Cancelada).
+    por_cerrar: activa && compararMomentos(reserva.fecha, reserva.hora_fin, ahora.fecha, ahora.hora) <= 0,
     transiciones_permitidas: transiciones
   };
 }
@@ -122,27 +127,54 @@ async function buscarSolapamientos(conexion, { fecha, hora, mesaId = null, exclu
 }
 
 /*
-  Otra reserva activa del mismo teléfono (comparando solo dígitos)
-  que se solape en la misma fecha, en cualquier mesa.
+  Otras reservas activas del mismo teléfono (ver claveTelefono) que
+  se solapan en la misma fecha, en cualquier mesa.
 */
-async function buscarDuplicadoCliente(conexion, { telefono, fecha, hora, excluirId = 0 }) {
+async function buscarDuplicadosTelefono(conexion, { telefono, fecha, hora, excluirId = 0 }) {
   const [filas] = await conexion.query(`
     SELECT
       r.id,
-      m.numero AS mesa_numero,
-      TIME_FORMAT(r.hora, '%H:%i') AS hora
+      r.cliente,
+      r.telefono,
+      r.fecha,
+      TIME_FORMAT(r.hora, '%H:%i') AS hora,
+      TIME_FORMAT(ADDTIME(r.hora, SEC_TO_TIME(${DURACION} * 60)), '%H:%i') AS hora_fin,
+      r.personas,
+      r.estado,
+      m.numero AS mesa_numero
     FROM reservas r
     INNER JOIN mesas m ON m.id = r.mesa_id
     WHERE r.estado IN (?)
       AND r.fecha = ?
       AND r.id <> ?
-      AND REGEXP_REPLACE(r.telefono, '[^0-9]', '') = ?
+      AND RIGHT(REGEXP_REPLACE(r.telefono, '[^0-9]', ''), 10) = ?
       AND r.hora < ADDTIME(CAST(? AS TIME), SEC_TO_TIME(${DURACION} * 60))
       AND ADDTIME(r.hora, SEC_TO_TIME(${DURACION} * 60)) > CAST(? AS TIME)
-    LIMIT 1
-  `, [config.ESTADOS_ACTIVOS, fecha, excluirId, soloDigitos(telefono), hora, hora]);
+    ORDER BY r.hora, r.id
+  `, [config.ESTADOS_ACTIVOS, fecha, excluirId, claveTelefono(telefono), hora, hora]);
 
-  return filas[0] || null;
+  return filas;
+}
+
+/*
+  Pone en fila las operaciones sobre un mismo teléfono. Dos reservas
+  del mismo cliente en mesas DISTINTAS no comparten ninguna fila que
+  se pueda bloquear con FOR UPDATE; sin este bloqueo, si llegan a la
+  vez, ninguna vería a la otra al buscar duplicados.
+
+  Orden de bloqueos en todo el módulo (evita interbloqueos):
+    reserva (FOR UPDATE) -> teléfono (GET_LOCK) -> mesa (FOR UPDATE)
+*/
+async function bloquearTelefono(conexion, telefono) {
+  if (config.DUPLICADOS_TELEFONO === 'desactivar') return;
+
+  const base = process.env.DB_NAME || 'restora';
+  const obtenido = await obtenerBloqueo(conexion, `${base}:tel:${claveTelefono(telefono)}`);
+
+  if (!obtenido) {
+    throw new ErrorHttp(503,
+      'Hay otra operación en curso para este mismo teléfono. Intente de nuevo en unos segundos.');
+  }
 }
 
 /*
@@ -181,10 +213,15 @@ async function bloquearReserva(conexion, id) {
 }
 
 /*
-  Reglas que dependen de datos guardados. Se ejecutan con la mesa
-  ya bloqueada.
+  Reglas que dependen de datos guardados. Se ejecutan con el teléfono
+  y la mesa ya bloqueados.
+
+  duplicadosConfirmados: ids que el empleado aceptó en la advertencia.
+  La confirmación solo cubre ESAS reservas: si aparece otra nueva
+  (por ejemplo, la creada por un reenvío accidental), se vuelve a
+  advertir en lugar de registrar un duplicado más.
 */
-async function comprobarReglasDeMesa(conexion, mesa, datos, excluirId = 0) {
+async function comprobarReglasDeMesa(conexion, mesa, datos, excluirId = 0, duplicadosConfirmados = []) {
   if (datos.personas > mesa.capacidad) {
     throw errorValidacion({
       personas: `La Mesa ${mesa.numero} tiene capacidad para ${mesa.capacidad} personas`
@@ -202,21 +239,44 @@ async function comprobarReglasDeMesa(conexion, mesa, datos, excluirId = 0) {
     const otra = solapadas[0];
     throw new ErrorHttp(409,
       `La Mesa ${mesa.numero} ya tiene una reserva de ${otra.hora} a ${otra.hora_fin} ese día`,
-      { conflicto: { reserva_id: otra.id, hora: otra.hora, hora_fin: otra.hora_fin, estado: otra.estado } }
+      {
+        codigo: 'mesa_ocupada',
+        conflicto: { reserva_id: otra.id, hora: otra.hora, hora_fin: otra.hora_fin, estado: otra.estado }
+      }
     );
   }
 
-  const duplicada = await buscarDuplicadoCliente(conexion, {
+  const modo = config.DUPLICADOS_TELEFONO;
+  if (modo === 'desactivar') return;
+
+  const duplicados = await buscarDuplicadosTelefono(conexion, {
     telefono: datos.telefono,
     fecha: datos.fecha,
     hora: datos.hora,
     excluirId
   });
 
-  if (duplicada) {
+  if (duplicados.length === 0) return;
+
+  const primera = duplicados[0];
+  const descripcion = `${primera.cliente}, ${primera.hora} a ${primera.hora_fin} en la Mesa ${primera.mesa_numero} (${primera.estado})`;
+
+  if (modo === 'bloquear') {
     throw new ErrorHttp(409,
-      `Este teléfono ya tiene una reserva activa ese día a las ${duplicada.hora} (Mesa ${duplicada.mesa_numero})`,
-      { conflicto: { reserva_id: duplicada.id, hora: duplicada.hora } }
+      `Este teléfono ya tiene una reserva que se solapa ese día: ${descripcion}`,
+      { codigo: 'telefono_duplicado', duplicados }
+    );
+  }
+
+  // modo 'advertir'
+  const sinConfirmar = duplicados.filter((d) => !duplicadosConfirmados.includes(d.id));
+
+  if (sinConfirmar.length > 0) {
+    throw new ErrorHttp(409,
+      duplicados.length === 1
+        ? `Este teléfono ya tiene una reserva que se solapa ese día: ${descripcion}. ¿Registrar otra?`
+        : `Este teléfono ya tiene ${duplicados.length} reservas que se solapan ese día. ¿Registrar otra?`,
+      { codigo: 'posible_duplicado', requiere_confirmacion: true, duplicados }
     );
   }
 }
@@ -241,9 +301,41 @@ const obtenerConfiguracion = (req, res) => {
     estados_activos: config.ESTADOS_ACTIVOS,
     estados_iniciales: config.ESTADOS_INICIALES,
     transiciones: config.TRANSICIONES,
+    duplicados_telefono: config.DUPLICADOS_TELEFONO,
+    minutos_aviso_proxima: config.MINUTOS_AVISO_PROXIMA,
     hoy: ahora.fecha,
     hora_actual: ahora.hora
   });
+};
+
+
+/* =========================================================
+   RESERVAS POR CERRAR
+   GET /api/reservas/por-cerrar
+   Pendientes o Confirmadas cuyo horario (hora + duración) ya
+   terminó. No se cambia ningún estado automáticamente.
+========================================================= */
+
+const obtenerPorCerrar = async (req, res) => {
+  try {
+    const ahora = ahoraServidor();
+
+    const [reservas] = await pool.query(`
+      ${SELECT_RESERVA}
+      WHERE r.estado IN (?)
+        AND (
+          r.fecha < ?
+          OR (r.fecha = ? AND ADDTIME(r.hora, SEC_TO_TIME(${DURACION} * 60)) <= CAST(? AS TIME))
+        )
+      ORDER BY r.fecha ASC, r.hora ASC, m.numero ASC
+      LIMIT 200
+    `, [config.ESTADOS_ACTIVOS, ahora.fecha, ahora.fecha, ahora.hora]);
+
+    res.json(reservas.map((reserva) => decorarReserva(reserva, ahora)));
+
+  } catch (error) {
+    responderError(res, error, 'Error al obtener las reservas por cerrar');
+  }
 };
 
 
@@ -402,15 +494,19 @@ const obtenerReservaPorId = async (req, res) => {
 const crearReserva = async (req, res) => {
   try {
     const { errores, datos } = validarDatosReserva(req.body, { ahora: ahoraServidor() });
+    const confirmacion = validarConfirmacionDuplicados((req.body || {}).confirmar_duplicados);
+
+    if (confirmacion.error) errores.confirmar_duplicados = confirmacion.error;
 
     if (Object.keys(errores).length > 0) {
       throw errorValidacion(errores);
     }
 
     const reserva = await conTransaccion(async (conexion) => {
+      await bloquearTelefono(conexion, datos.telefono);
       const mesa = await bloquearMesa(conexion, datos.mesa_id);
 
-      await comprobarReglasDeMesa(conexion, mesa, datos);
+      await comprobarReglasDeMesa(conexion, mesa, datos, 0, confirmacion.ids);
 
       const [resultado] = await conexion.query(`
         INSERT INTO reservas
@@ -464,17 +560,21 @@ const actualizarReserva = async (req, res) => {
         ahora: ahoraServidor(),
         original
       });
+      const confirmacion = validarConfirmacionDuplicados((req.body || {}).confirmar_duplicados);
+
+      if (confirmacion.error) errores.confirmar_duplicados = confirmacion.error;
 
       if (Object.keys(errores).length > 0) {
         throw errorValidacion(errores);
       }
 
-      // 2. Bloquear la mesa de destino. La mesa anterior no necesita
-      //    bloqueo: al salir de ella no se puede crear un conflicto.
+      // 2. Bloquear el teléfono y la mesa de destino. La mesa anterior
+      //    no necesita bloqueo: al salir de ella no se crea conflicto.
+      await bloquearTelefono(conexion, datos.telefono);
       const mesa = await bloquearMesa(conexion, datos.mesa_id);
 
       // 3. Reglas, ignorando la propia reserva
-      await comprobarReglasDeMesa(conexion, mesa, datos, id);
+      await comprobarReglasDeMesa(conexion, mesa, datos, id, confirmacion.ids);
 
       await conexion.query(`
         UPDATE reservas
@@ -595,6 +695,7 @@ const eliminarReserva = async (req, res) => {
 
 module.exports = {
   obtenerConfiguracion,
+  obtenerPorCerrar,
   obtenerReservas,
   obtenerDisponibilidad,
   obtenerReservaPorId,
