@@ -24,6 +24,10 @@
 - Cambiar estado de mesas.
 - Crear reservas.
 - Modificar reservas.
+- Estado (diciembre 2026): módulo de reservas completo y probado en la rama
+  `feature/reservas` (disponibilidad por horario, transacciones, estados,
+  validación y pruebas automatizadas). Pendiente: aplicar la migración 001
+  a la base `restora`. Ver [modulo-reservas.md](modulo-reservas.md).
 
 ## Etapa 5 - Pedidos
 - Crear pedidos.
