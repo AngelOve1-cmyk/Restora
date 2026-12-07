@@ -1,5 +1,16 @@
 const pool = require('../config/database');
 
+/*
+  Estado FÍSICO actual de la mesa. "Reservada" ya no se guarda:
+  la disponibilidad por horario se calcula desde las reservas
+  (GET /api/reservas/disponibilidad).
+*/
+const ESTADOS_MESA = ['Disponible', 'Ocupada'];
+
+function validarEstadoMesa(estado) {
+  return ESTADOS_MESA.includes(estado);
+}
+
 
 /* =========================================
    OBTENER TODAS LAS MESAS
@@ -75,6 +86,12 @@ const crearMesa = async (req, res) => {
       });
     }
 
+    if (!validarEstadoMesa(estado)) {
+      return res.status(400).json({
+        mensaje: `Estado de mesa no válido. Valores permitidos: ${ESTADOS_MESA.join(', ')}`
+      });
+    }
+
     const [resultado] = await pool.query(
       `INSERT INTO mesas
       (numero, capacidad, estado)
@@ -126,6 +143,12 @@ const actualizarMesa = async (req, res) => {
     if (!numero || !capacidad || !estado) {
       return res.status(400).json({
         mensaje: 'Todos los campos son obligatorios'
+      });
+    }
+
+    if (!validarEstadoMesa(estado)) {
+      return res.status(400).json({
+        mensaje: `Estado de mesa no válido. Valores permitidos: ${ESTADOS_MESA.join(', ')}`
       });
     }
 
@@ -200,6 +223,15 @@ const eliminarMesa = async (req, res) => {
     });
 
   } catch (error) {
+
+    // La clave foránea de reservas es ON DELETE RESTRICT:
+    // no se borra una mesa que tenga reservas registradas.
+    if (error.code === 'ER_ROW_IS_REFERENCED_2' || error.code === 'ER_ROW_IS_REFERENCED') {
+      return res.status(409).json({
+        mensaje: 'No se puede eliminar la mesa porque tiene reservas registradas. ' +
+          'Mueva o elimine esas reservas primero.'
+      });
+    }
 
     console.error(error);
 

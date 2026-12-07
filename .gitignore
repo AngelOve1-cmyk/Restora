@@ -1,3 +1,5 @@
 node_modules/
 .env
 .DS_Store
+# Respaldos locales de la base de datos (contienen datos reales)
+database/backups/
