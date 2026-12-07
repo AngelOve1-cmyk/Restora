@@ -41,8 +41,50 @@ Todas están definidas en `backend/config/reservas.js`. El frontend las obtiene 
 
 ### Duplicados
 
-- **Misma mesa:** no puede haber dos reservas activas que se solapen → **409**.
-- **Mismo cliente:** un teléfono no puede tener dos reservas activas que se solapen el mismo día, aunque sean en mesas distintas → **409**. Se comparan solo los dígitos, así que `(809) 555-1234` y `809.555.1234` cuentan como el mismo número.
+**Misma mesa:** nunca puede haber dos reservas activas que se solapen → **409** con `codigo: "mesa_ocupada"`. Esta regla no es configurable.
+
+**Mismo teléfono en otra mesa:** se controla con `RESERVA_DUPLICADOS_TELEFONO`, que admite tres modos.
+
+| Modo | Comportamiento |
+|---|---|
+| `advertir` *(predeterminado)* | **409** con `codigo: "posible_duplicado"`, `requiere_confirmacion: true` y la lista `duplicados` (cliente, teléfono, fecha, horario, mesa, personas, estado). El empleado puede registrar la reserva de todos modos reenviándola con `confirmar_duplicados: [ids]`. |
+| `bloquear` | **409** con `codigo: "telefono_duplicado"`. No se acepta confirmación. |
+| `desactivar` | No se comprueba. |
+
+**Por qué "advertir" por defecto:** un grupo más grande que la mesa más grande (8 plazas) necesita varias mesas con el mismo teléfono. Lo mismo ocurre con teléfonos compartidos: empresas, hoteles, familias. Bloquear impediría esos casos legítimos.
+
+**Cómo se comparan los teléfonos:** solo los dígitos y, si hay más de 10, los 10 últimos. Así, `+1 (809) 555-1234`, `1-809-555-1234` y `809.555.1234` cuentan como el mismo número.
+
+**La confirmación solo cubre las reservas que el empleado vio.** Si al reenviar aparece otra reserva del mismo teléfono que no estaba en `confirmar_duplicados` (por ejemplo, la creada por un doble clic), el servidor vuelve a advertir en lugar de registrar otra más.
+
+**En la interfaz:**
+- Los botones "Registrar de todos modos" y "No registrar" se desactivan al primer clic.
+- Cualquier cambio en el formulario anula la confirmación pendiente.
+
+### Reservas por cerrar
+
+- Una reserva está **por cerrar** cuando sigue `Pendiente` o `Confirmada` y su horario ya terminó (`hora + duración ≤ ahora`).
+- **Nada se cierra automáticamente.** La página de Reservas muestra un aviso con el número de reservas por cerrar y un botón "Revisar". Cada una ofrece solo las transiciones permitidas:
+  - **Confirmada:** Completada, No asistió, Cancelar.
+  - **Pendiente:** Confirmar o Cancelar. Para marcarla como Completada hay que confirmarla primero; las reglas de transición no cambian.
+- Cada reserva incluye el campo `por_cerrar`, y su tarjeta muestra la etiqueta "Por cerrar".
+
+### Mesas: estado físico y reservas del día
+
+La página de Mesas muestra dos datos separados en cada tarjeta:
+
+- **Ahora:** el estado físico de la mesa (`Disponible` / `Ocupada`). Solo lo cambia el personal.
+- **Reservas de hoy:** reservas activas de hoy que aún no terminaron, con horario, cliente, personas y estado. Cada una se marca como *en curso* o *próxima*.
+
+**Avisos:**
+
+| Situación | Aviso |
+|---|---|
+| Reserva en curso, mesa Disponible | Ámbar: "Reserva en curso de … Guarde la mesa." |
+| Reserva en los próximos 30 minutos (`RESERVA_AVISO_MIN`) | Ámbar: "Reserva en N min … No asignar a clientes sin reserva." |
+| Reserva en curso o próxima con la mesa **Ocupada** | Rojo: posible conflicto. |
+
+La página se actualiza cada minuto.
 
 ### Estados y transiciones
 
@@ -65,7 +107,8 @@ URL base: `http://localhost:3000/api/reservas`
 
 | Método | Ruta | Descripción | Respuestas |
 |---|---|---|---|
-| GET | `/configuracion` | Reglas, horario, estados, transiciones y fecha y hora del servidor | 200 |
+| GET | `/configuracion` | Reglas, horario, estados, transiciones, modo de duplicados, minutos de aviso y fecha y hora del servidor | 200 |
+| GET | `/por-cerrar` | Reservas activas cuyo horario ya terminó, de la más antigua a la más reciente | 200 |
 | GET | `/disponibilidad?fecha=&hora=&personas=&excluir=` | Estado de cada mesa para ese horario; `excluir` = id de la reserva que se está editando | 200, 400 |
 | GET | `/?fecha=&desde=&hasta=&estado=&mesa_id=&q=` | Listado ordenado por fecha y hora (máximo 500) | 200, 400 |
 | GET | `/:id` | Detalle | 200, 400, 404 |
@@ -85,11 +128,14 @@ URL base: `http://localhost:3000/api/reservas`
   "personas": 4,
   "mesa_id": 2,
   "estado": "Pendiente",
-  "notas": "Cumpleaños"
+  "notas": "Cumpleaños",
+  "confirmar_duplicados": [12]
 }
 ```
 
-**Cada reserva devuelta incluye**, además de sus columnas: `hora_fin`, `mesa_numero`, `mesa_capacidad`, `duracion_minutos`, `activa`, `editable`, `eliminable` y `transiciones_permitidas`. La interfaz usa estos campos para decidir qué botones mostrar.
+`confirmar_duplicados` es opcional: solo se envía después de una advertencia `posible_duplicado`.
+
+**Cada reserva devuelta incluye**, además de sus columnas: `hora_fin`, `mesa_numero`, `mesa_capacidad`, `duracion_minutos`, `activa`, `editable`, `eliminable`, `por_cerrar` y `transiciones_permitidas`. La interfaz usa estos campos para decidir qué botones mostrar.
 
 **Formato de los errores:**
 
@@ -98,14 +144,28 @@ URL base: `http://localhost:3000/api/reservas`
 { "mensaje": "Hay datos inválidos en la reserva",
   "errores": { "personas": "La Mesa 1 tiene capacidad para 2 personas" } }
 
-// 409 - conflicto
+// 409 - mesa ocupada en ese horario
 { "mensaje": "La Mesa 2 ya tiene una reserva de 19:00 a 21:00 ese día",
+  "codigo": "mesa_ocupada",
   "conflicto": { "reserva_id": 7, "hora": "19:00", "hora_fin": "21:00", "estado": "Confirmada" } }
+
+// 409 - posible duplicado por teléfono (modo advertir)
+{ "mensaje": "Este teléfono ya tiene una reserva que se solapa ese día: ...",
+  "codigo": "posible_duplicado",
+  "requiere_confirmacion": true,
+  "duplicados": [ { "id": 12, "cliente": "Grupo Martínez", "telefono": "809-555-7777",
+                    "fecha": "2026-12-20", "hora": "19:00", "hora_fin": "21:00",
+                    "personas": 6, "estado": "Pendiente", "mesa_numero": 4 } ] }
+
+// 503 - otra operación del mismo teléfono tardó más de 10 s (excepcional)
 ```
 
 **Cambios en Mesas:**
 - `DELETE /api/mesas/:id` responde **409** si la mesa tiene reservas. Antes respondía 500, o borraba las reservas.
 - `POST` y `PUT /api/mesas` solo aceptan los estados `Disponible` y `Ocupada`.
+- `GET /api/mesas` añade dos campos calculados a cada mesa. **Los campos originales no cambian**, y `GET /api/mesas/:id` tampoco.
+  - `reservas_hoy`: lista de `{ id, cliente, personas, estado, hora, hora_fin, situacion, minutos_para_inicio }`. `situacion` vale `en_curso`, `proxima` o `mas_tarde`.
+  - `alerta`: `null` o `{ tipo: "en_curso" | "proxima", conflicto, minutos_para_inicio, reserva_id, hora, hora_fin, cliente, estado }`. `conflicto` es `true` si la mesa está físicamente Ocupada.
 
 ## 4. Cómo se evitan los conflictos (transacciones)
 
@@ -113,14 +173,20 @@ URL base: `http://localhost:3000/api/reservas`
 
 | Operación | Pasos dentro de la transacción |
 |---|---|
-| Crear | `SELECT … FROM mesas … FOR UPDATE` → capacidad → solapamientos → teléfono duplicado → `INSERT` |
-| Editar | Bloquear la reserva → validar → bloquear la mesa de destino → reglas (excluyéndose a sí misma) → `UPDATE` |
+| Crear | `GET_LOCK` del teléfono → `SELECT … FROM mesas … FOR UPDATE` → capacidad → solapamientos → duplicados por teléfono → `INSERT` |
+| Editar | Bloquear la reserva → validar → `GET_LOCK` del teléfono → bloquear la mesa de destino → reglas (excluyéndose a sí misma) → `UPDATE` |
 | Cambiar estado | Bloquear la reserva → validar la transición → `UPDATE` |
 | Eliminar | Bloquear la reserva → comprobar que se puede eliminar → `DELETE` |
 
 **Por qué funciona:** el `FOR UPDATE` sobre la fila de la mesa pone en fila todas las operaciones que intentan reservar esa mesa. La segunda espera a que la primera confirme y, cuando busca solapamientos, ya ve la reserva recién creada.
 
-**Por qué no hay interbloqueos:** el orden de los bloqueos siempre es reserva → mesa. La mesa de origen no se bloquea, porque salir de una mesa no puede crear un conflicto en ella.
+**Bloqueo por teléfono (`GET_LOCK`):**
+- **El problema:** dos reservas del mismo teléfono en mesas *distintas* no comparten ninguna fila que se pueda bloquear con `FOR UPDATE`. Si llegaran a la vez, ninguna vería a la otra y ninguna recibiría la advertencia.
+- **La solución:** antes de bloquear la mesa se toma un *bloqueo con nombre* de MariaDB (`GET_LOCK('<base>:tel:<10 dígitos>', 10)`). Funciona a nivel de servidor y no necesita tablas ni columnas nuevas.
+- **Liberación:** `conTransaccion` lo libera con `RELEASE_LOCK` **después del COMMIT**, así quien espera ve la reserva ya confirmada. MariaDB 10.4 no tiene `RELEASE_ALL_LOCKS()`, así que los bloqueos se registran y se liberan uno a uno. Si alguno no se puede liberar, la conexión se descarta en lugar de volver al pool.
+- **Si se desactiva:** con `RESERVA_DUPLICADOS_TELEFONO=desactivar` no se toma este bloqueo.
+
+**Por qué no hay interbloqueos:** el orden de los bloqueos siempre es reserva → teléfono → mesa. Ninguna operación pide un bloqueo "anterior" en esa cadena mientras tiene uno "posterior". La mesa de origen no se bloquea, porque salir de una mesa no puede crear un conflicto en ella.
 
 **Por qué no se usa un índice UNIQUE:** solo detectaría reservas a la misma hora exacta, no solapamientos, e impediría volver a reservar un horario después de cancelar la reserva anterior.
 
@@ -134,6 +200,7 @@ URL base: `http://localhost:3000/api/reservas`
 | `backend/validators/reservasValidator.js` | Validaciones puras (sin base de datos) |
 | `backend/utils/transaccion.js` | Helper `conTransaccion` |
 | `backend/utils/tiempo.js` | Fechas, horas y cálculo de solapamiento |
+| `backend/utils/ocupacion.js` | Reservas del día y alertas de cada mesa (funciones puras) |
 | `backend/utils/errores.js` | `ErrorHttp` y respuestas de error en JSON |
 | `backend/scripts/prepararBaseTest.js` | Crea `restora_test` desde `database/restora.sql` |
 | `backend/tests/` | Pruebas unitarias, de integración y E2E |
@@ -150,7 +217,10 @@ URL base: `http://localhost:3000/api/reservas`
 | `backend/routes/reservasRoutes.js` | Nuevas rutas `/configuracion`, `/disponibilidad`, `PATCH /:id/estado` |
 | `backend/config/database.js` | Variables de entorno con los valores anteriores como respaldo, `dateStrings`, modo estricto |
 | `backend/app.js` | `PORT` desde el entorno, manejador de errores JSON, exporta `app` para las pruebas |
-| `backend/controllers/mesasController.js` | 409 al eliminar una mesa con reservas; validación del estado físico |
+| `backend/controllers/mesasController.js` | 409 al eliminar una mesa con reservas; validación del estado físico; `GET /api/mesas` añade `reservas_hoy` y `alerta` |
+| `backend/utils/transaccion.js` | Además: `obtenerBloqueo()` (GET_LOCK) y liberación después del COMMIT |
+| `frontend/js/app.js` (Mesas) | La tarjeta de mesa se construye con `textContent` y separa "Ahora" de "Reservas de hoy". La lógica del CRUD no cambió. Refresco cada minuto. |
+| `frontend/mesas.html` | Leyenda que explica "Ahora" y "Reservas de hoy" |
 | `backend/package.json` | Scripts `start`, `test`, `test:unit`, `test:preparar`, `test:e2e`. **Sin dependencias nuevas.** |
 | `frontend/reservas.html` | Filtros, detalle, notas, errores por campo, avisos |
 | `frontend/js/app.js` | Se quitó la parte de reservas; la parte de Mesas no cambió (verificado línea por línea) |
@@ -174,6 +244,12 @@ URL base: `http://localhost:3000/api/reservas`
 | 8 | Las fechas llegaban como `2026-11-20T04:00:00.000Z` (zona horaria) | `dateStrings: ['DATE']` |
 | 9 | `database/restora.sql` vacío: la base no se podía reproducir | Esquema completo + migración |
 | 10 | Endpoints de reservas dentro del mismo `app.js` que Mesas | Archivo propio `reservas.js` |
+| 11 | La regla del teléfono bloqueaba grupos grandes (varias mesas, mismo teléfono) | Se convirtió en advertencia configurable (`advertir` / `bloquear` / `desactivar`) |
+| 12 | Reservas simultáneas del mismo teléfono en mesas distintas no se veían entre sí | Bloqueo con nombre `GET_LOCK` por teléfono (demostrado con una prueba de mutación) |
+| 13 | `RELEASE_ALL_LOCKS()` no existe en MariaDB 10.4 | Registro y liberación individual de cada bloqueo; si falla, la conexión se descarta |
+| 14 | Reservas pasadas que nadie cerraba se quedaban activas sin que se notara | Panel "por cerrar", sin cambios automáticos de estado |
+| 15 | Una mesa con reserva próxima aparecía solo como "Disponible" | Mesas separa el estado físico de las reservas del día, con avisos |
+| 16 | `+1 809…` y `809…` se trataban como teléfonos distintos | Comparación por los 10 últimos dígitos |
 
 ## 7. Pruebas
 
@@ -182,9 +258,47 @@ Todas se ejecutan sobre la base `restora_test`; nunca sobre `restora`.
 | Tipo | Archivo | Cantidad | Resultado (07/12/2026) |
 |---|---|---|---|
 | Unitarias | `tests/unit/tiempo.test.js`, `tests/unit/reservasValidator.test.js` | 44 | ✅ 44/44 |
+| Unitarias de los ajustes | `tests/unit/ajustes.test.js` | 13 | ✅ 13/13 |
 | Integración API + BD | `tests/integracion/reservas.api.test.js` | 56 | ✅ 56/56 |
-| Regresión Mesas y Auth | `tests/integracion/regresion.mesas.auth.test.js` | 7 | ✅ 7/7 |
-| E2E en navegador | `tests/e2e/reservas.e2e.js` | 14 pasos | ✅ 14/14 |
+| Integración de los ajustes | `tests/integracion/ajustes.api.test.js` | 26 | ✅ 26/26 |
+| Regresión Mesas y Auth | `tests/integracion/regresion.mesas.auth.test.js` | 8 | ✅ 8/8 |
+| **Total `npm test`** | | **147** | ✅ **147/147** |
+| E2E en navegador | `tests/e2e/reservas.e2e.js` | 17 pasos | ✅ 17/17 |
+
+**Pruebas de los ajustes:**
+
+- **Duplicados por teléfono:**
+  - Modo por defecto; datos de la reserva existente en la advertencia; nada se guarda hasta confirmar.
+  - Formatos distintos del mismo número, incluido `+1`.
+  - Confirmar registra la reserva; una reserva cancelada o sin solapamiento no provoca advertencia.
+  - **Doble clic al confirmar → solo una reserva.**
+  - **La confirmación solo cubre las reservas vistas.**
+  - **4 peticiones simultáneas del mismo teléfono en 4 mesas → 1 registrada y 3 advertidas.**
+  - Edición hacia un duplicado; una reserva no se considera duplicado de sí misma.
+  - Formato inválido de `confirmar_duplicados`; prioridad del choque de mesa.
+  - Modos `bloquear` y `desactivar`; el teléfono no queda bloqueado después de un error.
+  - Un valor inválido en la variable de entorno detiene el arranque.
+- **Por cerrar:**
+  - Solo aparecen las Pendientes/Confirmadas terminadas, en orden.
+  - Las transiciones ofrecidas respetan las reglas (Pendiente no pasa directo a Completada).
+  - Consultar la lista no cambia ningún estado; una vez cerrada, la reserva desaparece de ella.
+  - El campo `por_cerrar` aparece en el listado; la ruta no se confunde con `/:id`.
+- **Mesas:**
+  - Los campos originales se conservan; `GET /api/mesas/:id` no cambia.
+  - Solo aparecen reservas de hoy, activas y no terminadas.
+  - Se distingue en curso, próxima (con minutos) y más tarde; conflicto si la mesa está Ocupada.
+  - El estado físico guardado no cambia.
+  - Clasificación pura probada con hora fija, incluidos los casos límite.
+- **E2E (pasos 13 a 16):**
+  - Advertencia con los datos de la reserva existente.
+  - "No registrar" no guarda nada; doble clic en "Registrar de todos modos" crea una sola reserva.
+  - Panel por cerrar: Completada en una Confirmada y Cancelar en una Pendiente.
+  - Tarjetas de Mesas con aviso ámbar (próxima) y rojo (ocupada con reserva en curso).
+  - Edición de una mesa desde la interfaz (regresión del CRUD).
+
+**Segunda prueba de mutación:** al anular `bloquearTelefono`, la prueba de 4 peticiones simultáneas falló en **3 de 3 ejecuciones**. Con el bloqueo, pasa siempre.
+
+**Pruebas que dependen de la hora real:** las de reservas del día en Mesas (integración y E2E) usan la hora actual. Fuera de la franja 02:30–22:29 se omiten y se indica en el resultado. Las reglas de clasificación están cubiertas siempre por las unitarias con hora fija.
 
 **Qué cubren:**
 
@@ -248,3 +362,14 @@ En una base nueva se crea un usuario con `node scripts/crearUsuario.js "Nombre" 
 - Las URL de la API (`http://localhost:3000`) siguen escritas en el frontend, como en el resto de módulos.
 - "Ahora" es la hora local del servidor. El servidor debe estar en la zona horaria del restaurante (en esta máquina, UTC-4).
 - La duración es igual para todas las reservas; no se puede elegir por reserva.
+
+**Duplicados por teléfono:**
+- El bloqueo con nombre funciona por **servidor de MariaDB**. Si algún día hubiera varias réplicas de la base de datos, no se compartiría entre ellas (hoy hay una sola instancia).
+- Si una operación del mismo teléfono tarda más de 10 segundos, la siguiente recibe **503** y debe reintentar. No ocurrió en las pruebas; requeriría una base de datos saturada.
+- La comparación por los 10 últimos dígitos supone números de 10 dígitos (plan de numeración de República Dominicana y EE. UU.). Un número local de 7 dígitos (`555-1234`) no se reconoce como igual a su versión completa (`809-555-1234`).
+- Solo se detectan duplicados **solapados en horario**. El mismo teléfono con reservas a distintas horas del día se considera normal.
+- Reservas grandes repartidas en varias mesas: hoy se registran como reservas separadas, confirmando la advertencia. Agruparlas en una sola reserva (combinar mesas) queda para una versión futura.
+
+**Reservas por cerrar y Mesas:**
+- El panel "por cerrar" se actualiza al cargar la página, tras cada acción y cada minuto. La página de Mesas se actualiza cada minuto. Entre actualizaciones pueden quedar desfasadas hasta un minuto.
+- Las alertas de Mesas solo consideran las reservas de **hoy**. Una reserva que empieza poco después de medianoche no se avisa hasta ese día (el horario de servicio no permite reservas después de las 21:00).

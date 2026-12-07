@@ -78,7 +78,17 @@ usuarios                     (sin relaciones por ahora)
 - `dateStrings: ['DATE']`: las fechas llegan como `'YYYY-MM-DD'`, sin conversión de zona horaria.
 - Cada conexión activa el **modo estricto** (`STRICT_TRANS_TABLES`…). El servidor de XAMPP no lo trae activado y recortaba en silencio los valores demasiado largos.
 
+## Bloqueos con nombre
+
+El módulo de reservas usa `GET_LOCK` / `RELEASE_LOCK` (bloqueos con nombre de MariaDB/MySQL) para poner en fila las operaciones sobre un mismo teléfono.
+
+- **No crean tablas ni columnas** y no modifican el esquema.
+- Los nombres tienen la forma `<base>:tel:<10 dígitos>`. Por ejemplo, `restora:tel:8095551234`. Así las bases `restora` y `restora_test` no se interfieren, aunque compartan servidor.
+- Se liberan siempre al terminar la transacción. Para comprobar que no queda ninguno retenido: `SELECT IS_FREE_LOCK('restora:tel:8095551234');` (1 = libre).
+
 ## Migración 001 (módulo de reservas)
+
+Los ajustes posteriores (duplicados configurables, reservas por cerrar, reservas del día en Mesas) **no requirieron cambios de esquema**. La migración 001 sigue siendo la única pendiente.
 
 | Cambio | Motivo |
 |---|---|
