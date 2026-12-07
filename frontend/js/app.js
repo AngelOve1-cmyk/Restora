@@ -22,6 +22,113 @@ let mesaEditandoId = null;
 
 
 /* =========================================================
+   TARJETA DE MESA
+   Muestra por separado:
+   - "Ahora": estado FÍSICO de la mesa (lo cambia el personal).
+   - "Reservas de hoy": calculadas por el backend a partir de
+     las reservas activas que aún no terminaron.
+   Se construye con textContent: el nombre del cliente es texto
+   escrito por usuarios y nunca se interpreta como HTML.
+========================================================= */
+
+function nodo(etiqueta, clase, texto) {
+  const elemento = document.createElement(etiqueta);
+  if (clase) elemento.className = clase;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
+}
+
+const SITUACIONES_RESERVA = {
+  en_curso: 'en curso',
+  proxima: 'próxima',
+  mas_tarde: ''
+};
+
+function textoAlertaMesa(alerta) {
+  const quien = `${alerta.cliente} (${alerta.hora}–${alerta.hora_fin})`;
+
+  if (alerta.tipo === 'en_curso') {
+    return alerta.conflicto
+      ? `Ocupada con reserva en curso de ${quien}. Verifique que sea ese cliente.`
+      : `Reserva en curso de ${quien}. Guarde la mesa para ese cliente.`;
+  }
+
+  const cuando = alerta.minutos_para_inicio === 0 ? 'ahora' : `en ${alerta.minutos_para_inicio} min`;
+  return alerta.conflicto
+    ? `Conflicto: la mesa está ocupada y ${alerta.cliente} llega a las ${alerta.hora} (${cuando}).`
+    : `Reserva ${cuando}: ${quien}. No asignar a clientes sin reserva.`;
+}
+
+function crearTarjetaMesa(mesa) {
+  let claseEstado = '';
+  if (mesa.estado === 'Disponible') claseEstado = 'available';
+  if (mesa.estado === 'Ocupada') claseEstado = 'occupied';
+
+  const tarjeta = nodo('div', `table-card ${claseEstado}`);
+  if (mesa.alerta) tarjeta.classList.add('has-alert');
+
+  tarjeta.appendChild(nodo('h3', '', `Mesa ${mesa.numero}`));
+  tarjeta.appendChild(nodo('p', '', `Capacidad: ${mesa.capacidad} personas`));
+
+  // Estado físico (el <span> conserva los colores existentes)
+  const estadoFisico = nodo('div', 'mesa-estado-fisico');
+  estadoFisico.appendChild(nodo('small', 'mesa-etiqueta', 'Ahora'));
+  estadoFisico.appendChild(nodo('span', '', mesa.estado));
+  tarjeta.appendChild(estadoFisico);
+
+  // Reservas del día
+  const reservas = Array.isArray(mesa.reservas_hoy) ? mesa.reservas_hoy : [];
+  const bloque = nodo('div', 'mesa-reservas');
+  bloque.appendChild(nodo('small', 'mesa-etiqueta', 'Reservas de hoy'));
+
+  if (reservas.length === 0) {
+    bloque.appendChild(nodo('div', 'mesa-sin-reservas', 'Sin reservas pendientes hoy'));
+  } else {
+    const lista = nodo('ul', 'mesa-lista-reservas');
+    reservas.forEach(reserva => {
+      const item = nodo('li', `situacion-${reserva.situacion}`);
+      item.appendChild(nodo('strong', '', `${reserva.hora}–${reserva.hora_fin}`));
+      item.appendChild(document.createTextNode(
+        ` · ${reserva.cliente} · ${reserva.personas} pers. · ${reserva.estado}`
+      ));
+      const situacion = SITUACIONES_RESERVA[reserva.situacion];
+      if (situacion) item.appendChild(nodo('em', 'mesa-situacion', ` (${situacion})`));
+      lista.appendChild(item);
+    });
+    bloque.appendChild(lista);
+  }
+  tarjeta.appendChild(bloque);
+
+  // Aviso de reserva en curso o próxima
+  if (mesa.alerta) {
+    const aviso = nodo('div', `mesa-alerta ${mesa.alerta.conflicto ? 'alerta-conflicto' : 'alerta-aviso'}`,
+      textoAlertaMesa(mesa.alerta));
+    aviso.setAttribute('role', 'status');
+    tarjeta.appendChild(aviso);
+  }
+
+  // Acciones (mismos botones y atributos que antes)
+  const acciones = nodo('div', 'table-actions');
+
+  const btnEditar = nodo('button', 'edit-button', 'Editar');
+  btnEditar.dataset.id = mesa.id;
+  btnEditar.dataset.numero = mesa.numero;
+  btnEditar.dataset.capacidad = mesa.capacidad;
+  btnEditar.dataset.estado = mesa.estado;
+
+  const btnEliminar = nodo('button', 'delete-button', 'Eliminar');
+  btnEliminar.dataset.id = mesa.id;
+  btnEliminar.dataset.numero = mesa.numero;
+
+  acciones.appendChild(btnEditar);
+  acciones.appendChild(btnEliminar);
+  tarjeta.appendChild(acciones);
+
+  return tarjeta;
+}
+
+
+/* =========================================================
    CARGAR MESAS
 ========================================================= */
 
@@ -53,73 +160,7 @@ async function cargarMesas() {
 
 
     mesas.forEach(mesa => {
-
-      const tarjeta =
-        document.createElement('div');
-
-      let claseEstado = '';
-
-      if (mesa.estado === 'Disponible') {
-        claseEstado = 'available';
-      }
-
-      if (mesa.estado === 'Ocupada') {
-        claseEstado = 'occupied';
-      }
-
-      if (mesa.estado === 'Reservada') {
-        claseEstado = 'reserved';
-      }
-
-
-      tarjeta.className =
-        `table-card ${claseEstado}`;
-
-
-      tarjeta.innerHTML = `
-
-        <h3>
-          Mesa ${mesa.numero}
-        </h3>
-
-        <p>
-          Capacidad:
-          ${mesa.capacidad} personas
-        </p>
-
-        <span>
-          ${mesa.estado}
-        </span>
-
-
-        <div class="table-actions">
-
-          <button
-            class="edit-button"
-            data-id="${mesa.id}"
-            data-numero="${mesa.numero}"
-            data-capacidad="${mesa.capacidad}"
-            data-estado="${mesa.estado}"
-          >
-            Editar
-          </button>
-
-
-          <button
-            class="delete-button"
-            data-id="${mesa.id}"
-            data-numero="${mesa.numero}"
-          >
-            Eliminar
-          </button>
-
-        </div>
-
-      `;
-
-
-      listaMesas.appendChild(tarjeta);
-
+      listaMesas.appendChild(crearTarjetaMesa(mesa));
     });
 
 
@@ -463,4 +504,7 @@ function activarBotonesEliminar() {
 
 if (listaMesas) {
   cargarMesas();
+
+  // Las alertas dependen de la hora: refrescar cada minuto
+  setInterval(cargarMesas, 60000);
 }

@@ -21,7 +21,7 @@ const path = require('path');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
 const mysql = require('mysql2/promise');
-const { fechaLocal, sumarDias } = require('../../utils/tiempo');
+const { fechaLocal, horaLocal, sumarDias, aMinutos, deMinutos } = require('../../utils/tiempo');
 
 const RAIZ = path.join(__dirname, '..', '..', '..');
 const BACKEND = path.join(RAIZ, 'backend');
@@ -176,8 +176,8 @@ async function abrirNavegador() {
   const ir = async (pagina) => {
     await enviar('Page.navigate', { url: `http://127.0.0.1:${PUERTO_FRONT}/${pagina}` });
     await esperarQue(`location.pathname.endsWith('${pagina}') && document.readyState === 'complete'`, `cargar ${pagina}`);
-    // Los diálogos confirm() se aceptan automáticamente
-    await evaluar('window.confirm = () => true');
+    // Los diálogos confirm() se aceptan y alert() se ignora (no bloquean)
+    await evaluar('window.confirm = () => true; window.alert = () => {}');
   };
 
   const capturar = async (nombre) => {
@@ -363,15 +363,123 @@ async function escenario(nav, bd) {
   assert.deepEqual((await evaluar(textoTarjetas)).sort(), ['Otro Cliente', 'Se adelantó']);
   paso('Tras recargar la página las reservas siguen ahí (vienen de MariaDB)');
 
-  // 13. Mesas sigue funcionando y sin la opción "Reservada"
+  // 13. Posible duplicado por teléfono: advertencia con datos, "No registrar" y confirmación
+  const contar = async () => (await bd.query('SELECT COUNT(*) n FROM reservas'))[0][0].n;
+  const antesDuplicado = await contar();
+
+  await evaluar(`document.getElementById('btnNuevaReserva').click()`);
+  await evaluar(poner('clienteReserva', 'Familia de Otro Cliente'));
+  await evaluar(poner('telefonoReserva', '+1 (809) 555-0202'));   // mismo número que "Otro Cliente"
+  await evaluar(poner('personasReserva', 4));
+  await evaluar(poner('fechaReserva', FECHA));
+  await evaluar(poner('horaReserva', '19:30'));
+  await esperarQue(`document.querySelector('#mesaReserva option[value="2"]') && !document.querySelector('#mesaReserva option[value="2"]').disabled`, 'mesa 2 libre');
+  await evaluar(poner('mesaReserva', 2));
+  await evaluar(`document.getElementById('formReserva').requestSubmit()`);
+  await esperarQue(`!document.getElementById('advertenciaDuplicado').classList.contains('hidden')`, 'advertencia de duplicado');
+  const textoAdvertencia = await evaluar(`document.getElementById('advertenciaDuplicado').textContent`);
+  assert.match(textoAdvertencia, /Otro Cliente/);
+  assert.match(textoAdvertencia, /20:00–22:00/);
+  assert.match(textoAdvertencia, /Mesa 4/);
+  assert.equal(await contar(), antesDuplicado, 'la advertencia no guarda nada');
+  capturas.push(await capturar('04-advertencia-duplicado'));
+
+  await evaluar(`document.getElementById('btnDescartarDuplicado').click()`);
+  await esperarQue(`document.getElementById('advertenciaDuplicado').classList.contains('hidden')`, 'advertencia oculta');
+  assert.match(await evaluar(`document.getElementById('errorFormularioReserva').textContent`), /no se registró/);
+  assert.equal(await contar(), antesDuplicado);
+
+  // Volver a guardar y confirmar con DOBLE CLIC
+  await evaluar(`document.getElementById('formReserva').requestSubmit()`);
+  await esperarQue(`!document.getElementById('advertenciaDuplicado').classList.contains('hidden')`, 'advertencia otra vez');
+  await evaluar(`(() => { const b = document.getElementById('btnConfirmarDuplicado'); b.click(); b.click(); })()`);
+  await esperarQue(`document.getElementById('avisoReservas').textContent.includes('Familia de Otro Cliente')`, 'reserva confirmada registrada');
+  await esperar(500);   // margen por si un segundo envío llegara tarde
+  assert.equal(await contar(), antesDuplicado + 1, 'el doble clic no debe crear dos reservas');
+  paso('Duplicado por teléfono: muestra la reserva existente; "No registrar" no guarda; confirmar con doble clic crea una sola');
+
+  // 14. Reservas por cerrar
+  await bd.query(`INSERT INTO reservas (cliente, telefono, fecha, hora, personas, mesa_id, estado) VALUES
+    ('Cena de Ayer', '809-555-0505', ?, '20:00:00', 2, 1, 'Confirmada'),
+    ('Nunca Confirmó', '809-555-0606', ?, '13:00:00', 2, 2, 'Pendiente')`,
+    [sumarDias(fechaLocal(), -1), sumarDias(fechaLocal(), -2)]);
+  await ir('reservas.html');
+  await esperarQue(`!document.getElementById('panelPorCerrar').classList.contains('hidden')`, 'panel por cerrar');
+  assert.match(await evaluar(`document.getElementById('resumenPorCerrar').textContent`), /^2 reservas por cerrar/);
+  await evaluar(`document.getElementById('btnVerPorCerrar').click()`);
+  await esperarQue(`document.querySelectorAll('#listaPorCerrar .por-cerrar-fila').length === 2`, 'filas por cerrar');
+
+  const botonesFila = (cliente) => `[...document.querySelectorAll('#listaPorCerrar .por-cerrar-fila')]
+    .find((f) => f.querySelector('strong').textContent === ${JSON.stringify(cliente)})`;
+  const accionesConfirmada = await evaluar(`[...${botonesFila('Cena de Ayer')}.querySelectorAll('button')].map((b) => b.textContent)`);
+  assert.deepEqual(accionesConfirmada, ['Completada', 'No asistió', 'Cancelar', 'Ver detalle']);
+  const accionesPendiente = await evaluar(`[...${botonesFila('Nunca Confirmó')}.querySelectorAll('button')].map((b) => b.textContent)`);
+  assert.deepEqual(accionesPendiente, ['Confirmar', 'Cancelar', 'Ver detalle']);
+  capturas.push(await capturar('05-por-cerrar'));
+
+  await evaluar(`[...${botonesFila('Cena de Ayer')}.querySelectorAll('button')].find((b) => b.textContent === 'Completada').click()`);
+  await esperarQue(`document.getElementById('resumenPorCerrar').textContent.startsWith('1 reserva por cerrar')`, 'queda una');
+  await evaluar(`[...${botonesFila('Nunca Confirmó')}.querySelectorAll('button')].find((b) => b.textContent === 'Cancelar').click()`);
+  await esperarQue(`document.getElementById('panelPorCerrar').classList.contains('hidden')`, 'panel oculto');
+  const [cerradas] = await bd.query("SELECT cliente, estado FROM reservas WHERE cliente IN ('Cena de Ayer', 'Nunca Confirmó') ORDER BY cliente");
+  assert.deepEqual(cerradas.map((r) => `${r.cliente}:${r.estado}`), ['Cena de Ayer:Completada', 'Nunca Confirmó:Cancelada']);
+  paso('Reservas por cerrar: indicador, acciones según las reglas de transición y cierre manual');
+
+  // 15. Mesas: estado físico y reservas del día por separado, con alertas
+  const minutos = aMinutos(horaLocal());
+  const hayHorario = minutos >= 30 && minutos + 20 < 24 * 60;
+  if (hayHorario) {
+    await bd.query(`INSERT INTO reservas (cliente, telefono, fecha, hora, personas, mesa_id, estado) VALUES
+      ('Llega Pronto', '809-555-0707', ?, ?, 2, 1, 'Confirmada'),
+      ('Ya Sentado', '809-555-0808', ?, ?, 2, 3, 'Confirmada')`,
+      [fechaLocal(), deMinutos(minutos + 20), fechaLocal(), deMinutos(minutos - 30)]);
+  }
+
   await ir('mesas.html');
   await esperarQue(`document.querySelectorAll('#listaMesas .table-card').length === 4`, 'tarjetas de mesas');
   const opcionesEstado = await evaluar(`[...document.querySelectorAll('#estadoMesa option')].map((o) => o.value)`);
   assert.deepEqual(opcionesEstado, ['Disponible', 'Ocupada']);
+
+  const tarjeta = (n) => `[...document.querySelectorAll('#listaMesas .table-card')].find((t) => t.querySelector('h3').textContent === 'Mesa ${n}')`;
+
+  if (hayHorario) {
+    const mesa1 = await evaluar(`(() => { const t = ${tarjeta(1)}; return {
+      fisico: t.querySelector('.mesa-estado-fisico span').textContent,
+      reservas: t.querySelector('.mesa-reservas').textContent,
+      alerta: t.querySelector('.mesa-alerta')?.className + ' | ' + t.querySelector('.mesa-alerta')?.textContent }; })()`);
+    assert.equal(mesa1.fisico, 'Disponible');
+    assert.match(mesa1.reservas, /Llega Pronto · 2 pers\. · Confirmada \(próxima\)/);
+    assert.match(mesa1.alerta, /alerta-aviso \| Reserva en (19|20) min: Llega Pronto/);
+
+    const mesa3 = await evaluar(`(() => { const t = ${tarjeta(3)}; return {
+      fisico: t.querySelector('.mesa-estado-fisico span').textContent,
+      alerta: t.querySelector('.mesa-alerta')?.className + ' | ' + t.querySelector('.mesa-alerta')?.textContent }; })()`);
+    assert.equal(mesa3.fisico, 'Ocupada');
+    assert.match(mesa3.alerta, /alerta-conflicto \| Ocupada con reserva en curso de Ya Sentado/);
+  }
+
+  const mesa2 = await evaluar(`(() => { const t = ${tarjeta(2)}; return { reservas: t.querySelector('.mesa-reservas').textContent, alerta: !!t.querySelector('.mesa-alerta') }; })()`);
+  assert.match(mesa2.reservas, /Sin reservas pendientes hoy/, 'una reserva de otro día no aparece');
+  assert.equal(mesa2.alerta, false);
+  capturas.push(await capturar('06-mesas-reservas-del-dia'));
+
   const [mesasFisicas] = await bd.query('SELECT estado FROM mesas ORDER BY id');
   assert.deepEqual(mesasFisicas.map((m) => m.estado), ['Disponible', 'Disponible', 'Ocupada', 'Disponible'],
     'las reservas no modificaron el estado físico de ninguna mesa');
-  paso('Módulo de Mesas intacto; ninguna reserva cambió el estado físico de las mesas');
+  paso(hayHorario
+    ? 'Mesas: estado físico ("Ahora") y reservas de hoy por separado; aviso de próxima y conflicto si está ocupada'
+    : 'Mesas: estado físico y reservas de hoy por separado (alertas no probadas: fuera de horario)');
+
+  // 16. El CRUD de Mesas sigue funcionando desde la interfaz
+  await evaluar(`[...${tarjeta(2)}.querySelectorAll('button')].find((b) => b.textContent === 'Editar').click()`);
+  await esperarQue(`!document.getElementById('formularioMesa').classList.contains('hidden')`, 'formulario de mesa');
+  assert.equal(await evaluar(`document.getElementById('capacidadMesa').value`), '4');
+  await evaluar(poner('capacidadMesa', 5));
+  await evaluar(`document.getElementById('formMesa').requestSubmit()`);
+  await esperarQue(`${tarjeta(2)}?.textContent.includes('Capacidad: 5 personas')`, 'mesa editada');
+  const [[mesaEditada]] = await bd.query('SELECT capacidad, estado FROM mesas WHERE id = 2');
+  assert.deepEqual({ ...mesaEditada }, { capacidad: 5, estado: 'Disponible' });
+  paso('Edición de una mesa desde la interfaz: el CRUD de Mesas sigue funcionando');
 
   assert.deepEqual(nav.erroresConsola, [], `errores de JavaScript en la página: ${nav.erroresConsola.join(' | ')}`);
   paso('Sin errores de JavaScript en la consola del navegador');

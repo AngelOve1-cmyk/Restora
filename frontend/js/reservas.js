@@ -46,6 +46,17 @@
     accionesDetalle: $('accionesDetalle'),
     btnCerrarDetalle: $('btnCerrarDetalle'),
 
+    advertenciaDuplicado: $('advertenciaDuplicado'),
+    mensajeDuplicado: $('mensajeDuplicado'),
+    listaDuplicados: $('listaDuplicados'),
+    btnConfirmarDuplicado: $('btnConfirmarDuplicado'),
+    btnDescartarDuplicado: $('btnDescartarDuplicado'),
+
+    panelPorCerrar: $('panelPorCerrar'),
+    resumenPorCerrar: $('resumenPorCerrar'),
+    btnVerPorCerrar: $('btnVerPorCerrar'),
+    listaPorCerrar: $('listaPorCerrar'),
+
     filtroFecha: $('filtroFecha'),
     filtroEstado: $('filtroEstado'),
     filtroTexto: $('filtroTexto'),
@@ -75,6 +86,10 @@
   let temporizadorMesas = null;
   let temporizadorBusqueda = null;
   let temporizadorAviso = null;
+
+  // Datos pendientes de confirmar tras una advertencia de duplicado.
+  // Se descartan si el usuario cambia cualquier campo del formulario.
+  let envioPorConfirmar = null;
 
 
   /* =========================================================
@@ -282,6 +297,12 @@
     info.appendChild(fila('Personas', String(reserva.personas)));
     info.appendChild(fila('Mesa', `${reserva.mesa_numero} (capacidad ${reserva.mesa_capacidad})`));
     if (reserva.notas) info.appendChild(crear('p', { clase: 'reservation-notes', texto: reserva.notas }));
+    if (reserva.por_cerrar) {
+      info.appendChild(crear('p', {
+        clase: 'tag-por-cerrar',
+        texto: 'Por cerrar: el horario terminó y sigue ' + reserva.estado.toLowerCase()
+      }));
+    }
     tarjeta.appendChild(info);
 
     const acciones = crear('div', { clase: 'table-actions' });
@@ -311,7 +332,16 @@
      FORMULARIO: ABRIR / CERRAR
   ========================================================= */
 
+  function ocultarAdvertenciaDuplicado() {
+    envioPorConfirmar = null;
+    el.advertenciaDuplicado.classList.add('hidden');
+    el.listaDuplicados.replaceChildren();
+    el.btnConfirmarDuplicado.disabled = false;
+    el.btnDescartarDuplicado.disabled = false;
+  }
+
   function limpiarErrores() {
+    ocultarAdvertenciaDuplicado();
     el.form.querySelectorAll('.field-error').forEach((nodo) => { nodo.textContent = ''; });
     Object.values(CAMPOS).forEach((input) => {
       input.classList.remove('input-error');
@@ -605,6 +635,15 @@
       return;
     }
 
+    await enviarReserva(datosDelFormulario());
+  }
+
+  /*
+    Envía la reserva (crear o editar). Si el backend advierte de un
+    posible duplicado, muestra los datos de la reserva existente y
+    guarda el envío para que el empleado lo confirme o lo descarte.
+  */
+  async function enviarReserva(datosEnvio) {
     const editando = reservaEditando !== null;
     const url = editando ? `${API_RESERVAS}/${reservaEditando.id}` : API_RESERVAS;
 
@@ -613,10 +652,16 @@
     try {
       const { ok, status, datos } = await pedir(url, {
         method: editando ? 'PUT' : 'POST',
-        body: JSON.stringify(datosDelFormulario())
+        body: JSON.stringify(datosEnvio)
       });
 
       if (!ok) {
+        if (status === 409 && datos.codigo === 'posible_duplicado') {
+          mostrarAdvertenciaDuplicado(datos, datosEnvio);
+          return;
+        }
+
+        ocultarAdvertenciaDuplicado();
         if (datos.errores) mostrarErrores(datos.errores);
         mostrarErrorFormulario(datos.mensaje || 'No se pudo guardar la reserva');
 
@@ -631,14 +676,60 @@
           `${datos.reserva.hora} – ${datos.reserva.hora_fin}, Mesa ${datos.reserva.mesa_numero}`);
 
       cerrarFormulario();
-      await cargarReservas();
+      await Promise.all([cargarReservas(), cargarPorCerrar()]);
 
     } catch (error) {
+      ocultarAdvertenciaDuplicado();
       mostrarErrorFormulario(error.message);
 
     } finally {
       el.btnGuardar.disabled = false;
     }
+  }
+
+  function mostrarAdvertenciaDuplicado(respuesta, datosEnvio) {
+    const duplicados = respuesta.duplicados || [];
+
+    // La confirmación incluirá exactamente las reservas mostradas
+    envioPorConfirmar = {
+      ...datosEnvio,
+      confirmar_duplicados: duplicados.map((d) => d.id)
+    };
+
+    el.mensajeDuplicado.textContent = duplicados.length === 1
+      ? 'Este teléfono ya tiene una reserva que se solapa con la nueva:'
+      : `Este teléfono ya tiene ${duplicados.length} reservas que se solapan con la nueva:`;
+
+    el.listaDuplicados.replaceChildren(...duplicados.map((d) => crear('li', {}, [
+      crear('strong', { texto: d.cliente }),
+      document.createTextNode(
+        ` · ${d.telefono} · ${formatearFecha(d.fecha)}, ${d.hora}–${d.hora_fin} · ` +
+        `Mesa ${d.mesa_numero} · ${d.personas} personas · ${d.estado}`
+      )
+    ])));
+
+    el.btnConfirmarDuplicado.disabled = false;
+    el.btnDescartarDuplicado.disabled = false;
+    el.advertenciaDuplicado.classList.remove('hidden');
+    el.btnConfirmarDuplicado.focus();
+  }
+
+  async function confirmarDuplicado() {
+    if (!envioPorConfirmar) return;
+
+    // Se desactivan al instante: un doble clic no envía dos veces
+    el.btnConfirmarDuplicado.disabled = true;
+    el.btnDescartarDuplicado.disabled = true;
+
+    const datosEnvio = envioPorConfirmar;
+    envioPorConfirmar = null;
+
+    await enviarReserva(datosEnvio);
+  }
+
+  function descartarDuplicado() {
+    ocultarAdvertenciaDuplicado();
+    mostrarErrorFormulario('La reserva no se registró. Puede modificar los datos o cancelar.');
   }
 
 
@@ -761,11 +852,12 @@
       if (!ok) {
         mostrarAviso(datos.mensaje || 'No se pudo cambiar el estado', 'error');
       } else {
-        mostrarAviso(datos.mensaje);
+        mostrarAviso(`${datos.mensaje} (${reserva.cliente})`);
       }
 
-      await mostrarDetalle(reserva.id);
-      await cargarReservas();
+      // Solo se reabre el detalle si ya estaba abierto para esta reserva
+      if (detalleAbiertoId === reserva.id) await mostrarDetalle(reserva.id);
+      await Promise.all([cargarReservas(), cargarPorCerrar()]);
 
     } catch (error) {
       mostrarAviso(error.message, 'error');
@@ -793,7 +885,7 @@
         if (reservaEditando && reservaEditando.id === reserva.id) cerrarFormulario();
       }
 
-      await cargarReservas();
+      await Promise.all([cargarReservas(), cargarPorCerrar()]);
 
     } catch (error) {
       mostrarAviso(error.message, 'error');
@@ -802,8 +894,99 @@
 
 
   /* =========================================================
+     RESERVAS POR CERRAR
+     Pendientes o Confirmadas cuyo horario ya terminó. Nada se
+     cierra solo: el empleado decide con las transiciones que
+     el backend permite para cada una.
+  ========================================================= */
+
+  const ACCIONES_CIERRE = {
+    'Completada': 'Completada',
+    'No asistió': 'No asistió',
+    'Confirmada': 'Confirmar',
+    'Cancelada': 'Cancelar'
+  };
+
+  async function cargarPorCerrar() {
+    let respuesta;
+    try {
+      respuesta = await pedir(`${API_RESERVAS}/por-cerrar`);
+    } catch {
+      return;   // el listado principal ya muestra el error de conexión
+    }
+
+    const reservas = respuesta.ok ? respuesta.datos : [];
+
+    if (!Array.isArray(reservas) || reservas.length === 0) {
+      el.panelPorCerrar.classList.add('hidden');
+      el.listaPorCerrar.replaceChildren();
+      return;
+    }
+
+    el.resumenPorCerrar.textContent = reservas.length === 1
+      ? '1 reserva por cerrar: su horario ya terminó y sigue pendiente o confirmada.'
+      : `${reservas.length} reservas por cerrar: su horario ya terminó y siguen pendientes o confirmadas.`;
+
+    el.listaPorCerrar.replaceChildren(...reservas.map(crearFilaPorCerrar));
+    el.panelPorCerrar.classList.remove('hidden');
+  }
+
+  function crearFilaPorCerrar(reserva) {
+    const fila = crear('div', { clase: 'por-cerrar-fila' });
+
+    fila.appendChild(crear('div', { clase: 'por-cerrar-datos' }, [
+      crear('strong', { texto: reserva.cliente }),
+      crear('span', {
+        texto: `${formatearFecha(reserva.fecha)} · ${reserva.hora}–${reserva.hora_fin} · ` +
+          `Mesa ${reserva.mesa_numero} · ${reserva.personas} personas`
+      }),
+      crear('span', { clase: `reservation-status ${claseEstado(reserva.estado)}`, texto: reserva.estado })
+    ]));
+
+    const acciones = crear('div', { clase: 'por-cerrar-acciones' });
+
+    // Volver a Pendiente no ayuda a cerrar: no se ofrece aquí
+    for (const estado of reserva.transiciones_permitidas.filter((e) => e !== 'Pendiente')) {
+      const boton = crear('button', {
+        clase: estado === 'Completada' || estado === 'Confirmada' ? 'edit-button' : 'delete-button',
+        texto: ACCIONES_CIERRE[estado] || estado,
+        atributos: { type: 'button' }
+      });
+      boton.addEventListener('click', () => cambiarEstado(reserva, estado));
+      acciones.appendChild(boton);
+    }
+
+    const btnDetalle = crear('button', { clase: 'secondary-button', texto: 'Ver detalle', atributos: { type: 'button' } });
+    btnDetalle.addEventListener('click', () => mostrarDetalle(reserva.id));
+    acciones.appendChild(btnDetalle);
+
+    fila.appendChild(acciones);
+
+    if (reserva.estado === 'Pendiente') {
+      fila.appendChild(crear('p', {
+        clase: 'field-hint',
+        texto: 'Nunca se confirmó. Para marcarla como completada o no asistió, primero confírmela; si no se realizó, cancélela.'
+      }));
+    }
+
+    return fila;
+  }
+
+  function alternarPorCerrar() {
+    const abrir = el.listaPorCerrar.classList.contains('hidden');
+    el.listaPorCerrar.classList.toggle('hidden', !abrir);
+    el.btnVerPorCerrar.textContent = abrir ? 'Ocultar' : 'Revisar';
+    el.btnVerPorCerrar.setAttribute('aria-expanded', String(abrir));
+  }
+
+
+  /* =========================================================
      EVENTOS E INICIO
   ========================================================= */
+
+  el.btnConfirmarDuplicado.addEventListener('click', confirmarDuplicado);
+  el.btnDescartarDuplicado.addEventListener('click', descartarDuplicado);
+  el.btnVerPorCerrar.addEventListener('click', alternarPorCerrar);
 
   el.btnNueva.addEventListener('click', abrirNueva);
   el.btnCancelar.addEventListener('click', cerrarFormulario);
@@ -815,9 +998,11 @@
     input.addEventListener('change', programarActualizacionMesas);
   }
 
-  // Al corregir un campo se borra su mensaje de error
+  // Al corregir un campo se borra su mensaje de error. Si había una
+  // advertencia de duplicado, deja de valer: los datos cambiaron.
   for (const [campo, input] of Object.entries(CAMPOS)) {
     input.addEventListener('input', () => {
+      if (envioPorConfirmar) ocultarAdvertenciaDuplicado();
       input.classList.remove('input-error');
       input.removeAttribute('aria-invalid');
       const destino = el.form.querySelector(`[data-error-de="${campo}"]`);
@@ -849,7 +1034,10 @@
     } catch (error) {
       mostrarAviso(error.message, 'error');
     }
-    await cargarReservas();
+    await Promise.all([cargarReservas(), cargarPorCerrar()]);
+
+    // Una reserva pasa a "por cerrar" cuando termina su horario
+    setInterval(cargarPorCerrar, 60000);
   }
 
   iniciar();

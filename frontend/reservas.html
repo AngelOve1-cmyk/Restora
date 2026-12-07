@@ -53,6 +53,18 @@
       <div id="avisoReservas" class="aviso hidden" role="status" aria-live="polite"></div>
 
 
+      <!-- RESERVAS POR CERRAR (horario terminado, siguen activas) -->
+
+      <section id="panelPorCerrar" class="por-cerrar hidden" aria-labelledby="resumenPorCerrar">
+        <div class="por-cerrar-header">
+          <p id="resumenPorCerrar"></p>
+          <button type="button" id="btnVerPorCerrar" class="secondary-button" aria-expanded="false"
+                  aria-controls="listaPorCerrar">Revisar</button>
+        </div>
+        <div id="listaPorCerrar" class="por-cerrar-lista hidden"></div>
+      </section>
+
+
       <!-- FORMULARIO CREAR / EDITAR -->
 
       <section id="formularioReserva" class="form-card hidden" aria-labelledby="tituloFormularioReserva">
@@ -135,6 +147,24 @@
 
 
           <p id="errorFormularioReserva" class="form-error hidden" role="alert"></p>
+
+
+          <!-- ADVERTENCIA DE POSIBLE DUPLICADO (mismo teléfono) -->
+
+          <div id="advertenciaDuplicado" class="duplicate-warning hidden" role="alertdialog"
+               aria-labelledby="tituloAdvertenciaDuplicado" aria-describedby="mensajeDuplicado">
+            <p id="tituloAdvertenciaDuplicado" class="duplicate-title">Posible reserva duplicada</p>
+            <p id="mensajeDuplicado"></p>
+            <ul id="listaDuplicados" class="duplicate-list"></ul>
+            <div class="form-actions">
+              <button type="button" id="btnConfirmarDuplicado" class="small-button">
+                Registrar de todos modos
+              </button>
+              <button type="button" id="btnDescartarDuplicado" class="secondary-button">
+                No registrar
+              </button>
+            </div>
+          </div>
 
 
           <div class="form-actions">

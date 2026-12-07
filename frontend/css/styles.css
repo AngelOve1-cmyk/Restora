@@ -686,3 +686,207 @@ button:disabled {
   padding: 8px 14px;
   font-size: 13px;
 }
+
+
+/* =========================
+   RESERVAS - POR CERRAR Y DUPLICADOS
+========================= */
+
+.por-cerrar {
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+
+.por-cerrar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.por-cerrar-header p {
+  color: #92400e;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.por-cerrar-header button {
+  flex-shrink: 0;
+}
+
+.por-cerrar-lista {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.por-cerrar-fila {
+  background-color: white;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.por-cerrar-datos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 14px;
+  color: #4b5563;
+  min-width: 0;
+}
+
+.por-cerrar-datos strong {
+  color: #1f2937;
+  overflow-wrap: anywhere;
+}
+
+.por-cerrar-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.por-cerrar-acciones button {
+  width: auto;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.por-cerrar-fila .field-hint {
+  width: 100%;
+  margin-top: 0;
+}
+
+.tag-por-cerrar {
+  color: #92400e;
+  background-color: #fef3c7;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.duplicate-warning {
+  margin-top: 16px;
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 10px;
+  padding: 16px 18px;
+  color: #78350f;
+  font-size: 14px;
+}
+
+.duplicate-title {
+  font-weight: bold;
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+.duplicate-list {
+  margin: 10px 0 0 18px;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.duplicate-warning .form-actions {
+  margin-top: 14px;
+}
+
+
+/* =========================
+   MESAS - ESTADO FÍSICO Y RESERVAS DEL DÍA
+========================= */
+
+.mesas-leyenda {
+  font-size: 13px;
+}
+
+.mesa-etiqueta {
+  display: block;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6b7280;
+  margin-bottom: 6px;
+}
+
+.mesa-estado-fisico {
+  margin-bottom: 16px;
+}
+
+.mesa-reservas {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 12px;
+}
+
+.mesa-sin-reservas {
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.mesa-lista-reservas {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.mesa-lista-reservas li {
+  padding: 6px 8px;
+  border-radius: 6px;
+  background-color: #f9fafb;
+  overflow-wrap: anywhere;
+}
+
+.mesa-lista-reservas li.situacion-en_curso,
+.mesa-lista-reservas li.situacion-proxima {
+  background-color: #fef3c7;
+  color: #78350f;
+}
+
+.mesa-situacion {
+  font-weight: bold;
+}
+
+.mesa-alerta {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.alerta-aviso {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.alerta-conflicto {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.table-card.has-alert {
+  border-color: #fcd34d;
+}
+
+.table-card.has-alert:has(.alerta-conflicto) {
+  border-color: #fca5a5;
+}
