@@ -38,27 +38,33 @@
         <span class="user-badge" id="nombreUsuario">Administrador</span>
       </header>
 
+      <div id="avisoDashboard" class="aviso aviso-error hidden" role="alert"></div>
+
       <section class="stats-grid">
 
-        <div class="stat-card">
+        <a class="stat-card stat-link" href="pedidos.html">
           <span>Pedidos de hoy</span>
-          <h2>0</h2>
-        </div>
+          <h2 id="statPedidos">–</h2>
+          <small id="statPedidosDetalle" class="stat-detalle"></small>
+        </a>
 
-        <div class="stat-card">
-          <span>Reservas</span>
-          <h2>0</h2>
-        </div>
+        <a class="stat-card stat-link" href="reservas.html">
+          <span>Reservas de hoy</span>
+          <h2 id="statReservas">–</h2>
+          <small id="statReservasDetalle" class="stat-detalle"></small>
+        </a>
 
-        <div class="stat-card">
+        <a class="stat-card stat-link" href="mesas.html">
           <span>Mesas ocupadas</span>
-          <h2>0</h2>
-        </div>
+          <h2 id="statMesas">–</h2>
+          <small id="statMesasDetalle" class="stat-detalle"></small>
+        </a>
 
-        <div class="stat-card">
+        <a class="stat-card stat-link" href="inventario.html">
           <span>Alertas de inventario</span>
-          <h2>0</h2>
-        </div>
+          <h2 id="statAlertas">–</h2>
+          <small class="stat-detalle">Productos en o bajo el mínimo</small>
+        </a>
 
       </section>
 
@@ -66,12 +72,16 @@
 
         <div class="panel">
           <h3>Actividad reciente</h3>
-          <p>Aún no existen registros recientes.</p>
+          <ul id="listaActividad" class="lista-simple lista-actividad">
+            <li>Cargando...</li>
+          </ul>
         </div>
 
         <div class="panel">
           <h3>Alertas</h3>
-          <p>No existen alertas pendientes.</p>
+          <ul id="listaAlertasDashboard" class="lista-simple">
+            <li>Cargando...</li>
+          </ul>
         </div>
 
       </section>
@@ -79,6 +89,8 @@
     </main>
 
   </div>
-   <script src="js/auth.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/dashboard.js"></script>
 </body>
 </html>

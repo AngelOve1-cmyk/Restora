@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restora | Inventario</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>Restora</h2>
+        <span>Gestión de Restaurantes</span>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="mesas.html">Mesas</a>
+        <a href="reservas.html">Reservas</a>
+        <a href="pedidos.html">Pedidos</a>
+        <a href="inventario.html" class="active">Inventario</a>
+      </nav>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <h1>Inventario</h1>
+          <p>Productos, existencias y movimientos</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btnVerCategorias" class="secondary-button">Categorías</button>
+          <button type="button" id="btnVerHistorial" class="secondary-button">Historial</button>
+          <button type="button" id="btnNuevoProducto" class="small-button">+ Nuevo producto</button>
+        </div>
+      </header>
+
+      <div id="avisoInventario" class="aviso hidden" role="status" aria-live="polite"></div>
+
+      <!-- ALERTAS DE EXISTENCIAS BAJAS -->
+      <section id="panelAlertas" class="por-cerrar hidden" aria-live="polite">
+        <div class="por-cerrar-header">
+          <p id="resumenAlertas"></p>
+          <button type="button" id="btnFiltrarAlertas" class="secondary-button">Ver solo estos</button>
+        </div>
+        <ul id="listaAlertas" class="lista-alertas"></ul>
+      </section>
+
+      <!-- CATEGORÍAS -->
+      <section id="seccionCategorias" class="form-card hidden" aria-labelledby="tituloCategorias">
+        <div class="detail-header">
+          <h3 id="tituloCategorias">Categorías</h3>
+          <button type="button" id="btnCerrarCategorias" class="secondary-button">Cerrar</button>
+        </div>
+        <form id="formCategoria" class="inline-form" novalidate>
+          <div class="form-group">
+            <label for="nombreCategoria">Nueva categoría</label>
+            <input type="text" id="nombreCategoria" name="nombre" maxlength="60" placeholder="Ej.: Bebidas" autocomplete="off">
+            <small class="field-error" data-error-de="nombre"></small>
+          </div>
+          <button type="submit" class="small-button">Agregar</button>
+        </form>
+        <ul id="listaCategorias" class="lista-simple"></ul>
+      </section>
+
+      <!-- FORMULARIO PRODUCTO -->
+      <section id="formularioProducto" class="form-card hidden" aria-labelledby="tituloFormProducto">
+        <h3 id="tituloFormProducto">Registrar producto</h3>
+        <form id="formProducto" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nombreProducto">Nombre</label>
+              <input type="text" id="nombreProducto" name="nombre" maxlength="100" autocomplete="off">
+              <small class="field-error" data-error-de="nombre"></small>
+            </div>
+            <div class="form-group">
+              <label for="categoriaProducto">Categoría</label>
+              <select id="categoriaProducto" name="categoria_id"></select>
+              <small class="field-error" data-error-de="categoria_id"></small>
+            </div>
+            <div class="form-group">
+              <label for="precioProducto">Precio (RD$)</label>
+              <input type="number" id="precioProducto" name="precio" min="0" step="0.01">
+              <small class="field-error" data-error-de="precio"></small>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="grupoCantidadInicial">
+              <label for="cantidadProducto">Cantidad inicial</label>
+              <input type="number" id="cantidadProducto" name="cantidad" min="0" step="1" value="0">
+              <small class="field-error" data-error-de="cantidad"></small>
+            </div>
+            <div class="form-group">
+              <label for="minimoProducto">Stock mínimo</label>
+              <input type="number" id="minimoProducto" name="stock_minimo" min="0" step="1" value="0">
+              <small class="field-hint">Se mostrará una alerta cuando las existencias lleguen a este valor.</small>
+              <small class="field-error" data-error-de="stock_minimo"></small>
+            </div>
+            <div class="form-group hidden" id="grupoActivo">
+              <label class="filter-check"><input type="checkbox" id="activoProducto" name="activo"> Activo (se ofrece en Pedidos)</label>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="descripcionProducto">Descripción (opcional)</label>
+            <textarea id="descripcionProducto" name="descripcion" maxlength="255" rows="2"></textarea>
+            <small class="field-error" data-error-de="descripcion"></small>
+          </div>
+          <p id="errorFormProducto" class="form-error hidden" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" id="btnGuardarProducto" class="small-button">Guardar producto</button>
+            <button type="button" id="btnCancelarProducto" class="secondary-button">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- FORMULARIO MOVIMIENTO -->
+      <section id="formularioMovimiento" class="form-card hidden" aria-labelledby="tituloMovimiento">
+        <h3 id="tituloMovimiento">Registrar movimiento</h3>
+        <p id="existenciasMovimiento" class="field-hint"></p>
+        <form id="formMovimiento" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="tipoMovimiento">Tipo</label>
+              <select id="tipoMovimiento" name="tipo">
+                <option value="Entrada">Entrada (suma)</option>
+                <option value="Salida">Salida (resta)</option>
+              </select>
+              <small class="field-error" data-error-de="tipo"></small>
+            </div>
+            <div class="form-group">
+              <label for="cantidadMovimiento">Cantidad</label>
+              <input type="number" id="cantidadMovimiento" name="cantidad" min="1" step="1">
+              <small class="field-error" data-error-de="cantidad"></small>
+            </div>
+            <div class="form-group">
+              <label for="motivoMovimiento">Motivo (opcional)</label>
+              <input type="text" id="motivoMovimiento" name="motivo" maxlength="255" placeholder="Compra, merma, ajuste...">
+              <small class="field-error" data-error-de="motivo"></small>
+            </div>
+          </div>
+          <p id="errorFormMovimiento" class="form-error hidden" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" id="btnGuardarMovimiento" class="small-button">Registrar</button>
+            <button type="button" id="btnCancelarMovimiento" class="secondary-button">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- HISTORIAL DE MOVIMIENTOS -->
+      <section id="seccionHistorial" class="form-card detail-card hidden" aria-labelledby="tituloHistorial">
+        <div class="detail-header">
+          <h3 id="tituloHistorial">Historial de movimientos</h3>
+          <button type="button" id="btnCerrarHistorial" class="secondary-button">Cerrar</button>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Antes → Después</th><th>Motivo</th></tr>
+            </thead>
+            <tbody id="tablaHistorial"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FILTROS -->
+      <section class="filters-bar" aria-label="Filtros de productos">
+        <div class="form-group filter-search">
+          <label for="filtroTexto">Buscar</label>
+          <input type="search" id="filtroTexto" placeholder="Nombre o descripción" maxlength="100">
+        </div>
+        <div class="form-group">
+          <label for="filtroCategoria">Categoría</label>
+          <select id="filtroCategoria"></select>
+        </div>
+        <div class="form-group">
+          <label for="filtroEstado">Mostrar</label>
+          <select id="filtroEstado">
+            <option value="activos">Activos</option>
+            <option value="inactivos">Desactivados</option>
+            <option value="todos">Todos</option>
+          </select>
+        </div>
+        <label class="filter-check"><input type="checkbox" id="filtroBajo"> Solo existencias bajas</label>
+        <button type="button" id="btnLimpiarFiltros" class="secondary-button">Limpiar</button>
+      </section>
+
+      <p id="resumenProductos" class="list-summary"></p>
+
+      <section class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Existencias</th><th>Mínimo</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="tablaProductos">
+            <tr><td colspan="6">Cargando productos...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/inventario.js"></script>
+</body>
+</html>

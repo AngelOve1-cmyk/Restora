@@ -890,3 +890,228 @@ button:disabled {
 .table-card.has-alert:has(.alerta-conflicto) {
   border-color: #fca5a5;
 }
+
+
+/* =========================
+   INVENTARIO, PEDIDOS Y DASHBOARD
+========================= */
+
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  background-color: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  margin-top: 16px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid #f3f4f6;
+  vertical-align: middle;
+}
+
+.data-table thead th,
+.data-table tfoot th {
+  background-color: #f9fafb;
+  color: #374151;
+  font-size: 13px;
+}
+
+.data-table tfoot th {
+  font-size: 15px;
+  border-bottom: none;
+}
+
+.data-table td strong {
+  overflow-wrap: anywhere;
+}
+
+.celda-descripcion {
+  display: block;
+  color: #6b7280;
+  font-size: 12px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.fila-inactiva td {
+  color: #9ca3af;
+}
+
+.acciones-fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.acciones-fila button,
+.boton-compacto {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: bold;
+  vertical-align: middle;
+}
+
+.tag-rojo { background-color: #fee2e2; color: #991b1b; }
+.tag-ambar { background-color: #fef3c7; color: #92400e; }
+.tag-verde { background-color: #dcfce7; color: #166534; }
+.tag-gris { background-color: #f3f4f6; color: #4b5563; margin-left: 0; margin-right: 6px; }
+
+.existencias {
+  font-weight: bold;
+}
+
+.existencias-bajo { color: #b45309; }
+.existencias-agotado { color: #b91c1c; }
+
+.lista-alertas {
+  margin: 10px 0 0 18px;
+  color: #78350f;
+  font-size: 14px;
+  display: grid;
+  gap: 2px;
+}
+
+.lista-simple {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.lista-simple li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background-color: #f9fafb;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.lista-actividad li,
+#listaAlertasDashboard li {
+  justify-content: flex-start;
+}
+
+.lista-actividad li small {
+  margin: 0 0 0 auto;
+}
+
+.lista-simple a {
+  color: #1f2937;
+  text-decoration: none;
+}
+
+.lista-simple a:hover {
+  text-decoration: underline;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.inline-form .form-group {
+  flex: 1;
+  min-width: 220px;
+  margin-bottom: 0;
+}
+
+.inline-form button {
+  margin-top: 26px;
+}
+
+.agregar-linea {
+  display: grid;
+  grid-template-columns: 1fr 140px auto;
+  gap: 12px;
+  align-items: end;
+  margin-top: 8px;
+}
+
+.agregar-linea .form-group {
+  margin-bottom: 0;
+}
+
+.agregar-linea button {
+  margin-bottom: 2px;
+}
+
+.input-cantidad {
+  width: 80px;
+  padding: 6px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+}
+
+/* Estados de pedido */
+
+.reservation-status.estado-en-preparacion { background-color: #e0f2fe; color: #075985; }
+.reservation-status.estado-listo { background-color: #dcfce7; color: #166534; }
+.reservation-status.estado-entregado { background-color: #f3f4f6; color: #374151; }
+.reservation-status.estado-cancelado { background-color: #fee2e2; color: #991b1b; }
+
+.pedido-card.estado-entregado,
+.pedido-card.estado-cancelado {
+  opacity: 0.75;
+}
+
+.pedido-card .table-actions {
+  flex-wrap: wrap;
+}
+
+/* Dashboard */
+
+.stat-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: box-shadow 0.15s;
+}
+
+.stat-link:hover {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+.stat-detalle {
+  display: block;
+  margin-top: 6px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+@media (max-width: 900px) {
+  .agregar-linea {
+    grid-template-columns: 1fr;
+  }
+}

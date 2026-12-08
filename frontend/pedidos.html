@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restora | Pedidos</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>Restora</h2>
+        <span>Gestión de Restaurantes</span>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="mesas.html">Mesas</a>
+        <a href="reservas.html">Reservas</a>
+        <a href="pedidos.html" class="active">Pedidos</a>
+        <a href="inventario.html">Inventario</a>
+      </nav>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <h1>Pedidos</h1>
+          <p>Las existencias se descuentan del inventario al pasar el pedido a "En preparación"</p>
+        </div>
+        <button type="button" id="btnNuevoPedido" class="small-button">+ Nuevo pedido</button>
+      </header>
+
+      <div id="avisoPedidos" class="aviso hidden" role="status" aria-live="polite"></div>
+
+      <!-- FORMULARIO CREAR / EDITAR -->
+      <section id="formularioPedido" class="form-card hidden" aria-labelledby="tituloFormPedido">
+        <h3 id="tituloFormPedido">Nuevo pedido</h3>
+        <form id="formPedido" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="mesaPedido">Mesa</label>
+              <select id="mesaPedido" name="mesa_id"></select>
+              <small class="field-error" data-error-de="mesa_id"></small>
+            </div>
+            <div class="form-group">
+              <label for="clientePedido">Cliente</label>
+              <input type="text" id="clientePedido" name="cliente" maxlength="100" autocomplete="off"
+                     placeholder="Obligatorio si no hay mesa">
+              <small class="field-error" data-error-de="cliente"></small>
+            </div>
+            <div class="form-group">
+              <label for="notasPedido">Notas (opcional)</label>
+              <input type="text" id="notasPedido" name="notas" maxlength="255" placeholder="Sin cebolla, término medio...">
+              <small class="field-error" data-error-de="notas"></small>
+            </div>
+          </div>
+
+          <div class="agregar-linea">
+            <div class="form-group">
+              <label for="productoLinea">Producto</label>
+              <select id="productoLinea"></select>
+            </div>
+            <div class="form-group">
+              <label for="cantidadLinea">Cantidad</label>
+              <input type="number" id="cantidadLinea" min="1" step="1" value="1">
+            </div>
+            <button type="button" id="btnAgregarLinea" class="small-button">Agregar</button>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr><th>Producto</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th></th></tr>
+              </thead>
+              <tbody id="lineasPedido"></tbody>
+              <tfoot>
+                <tr><th colspan="3">Total</th><th id="totalPedido">RD$0.00</th><th></th></tr>
+              </tfoot>
+            </table>
+          </div>
+          <small class="field-error" data-error-de="productos"></small>
+
+          <p id="errorFormPedido" class="form-error hidden" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" id="btnGuardarPedido" class="small-button">Guardar pedido</button>
+            <button type="button" id="btnCancelarPedido" class="secondary-button">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- DETALLE -->
+      <section id="detallePedido" class="form-card detail-card hidden" aria-labelledby="tituloDetallePedido">
+        <div class="detail-header">
+          <h3 id="tituloDetallePedido">Pedido</h3>
+          <button type="button" id="btnCerrarDetallePedido" class="secondary-button">Cerrar</button>
+        </div>
+        <div id="contenidoDetallePedido"></div>
+        <div id="accionesDetallePedido" class="table-actions"></div>
+      </section>
+
+      <!-- FILTROS -->
+      <section class="filters-bar" aria-label="Filtros de pedidos">
+        <div class="form-group">
+          <label for="filtroEstadoPedido">Estado</label>
+          <select id="filtroEstadoPedido">
+            <option value="activos">En curso</option>
+            <option value="">Todos</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="filtroFechaPedido">Fecha</label>
+          <input type="date" id="filtroFechaPedido">
+        </div>
+        <div class="form-group">
+          <label for="filtroMesaPedido">Mesa</label>
+          <select id="filtroMesaPedido"></select>
+        </div>
+        <div class="form-group filter-search">
+          <label for="filtroTextoPedido">Buscar</label>
+          <input type="search" id="filtroTextoPedido" placeholder="Cliente o número de pedido" maxlength="100">
+        </div>
+        <button type="button" id="btnLimpiarFiltrosPedido" class="secondary-button">Limpiar</button>
+      </section>
+
+      <p id="resumenPedidos" class="list-summary"></p>
+
+      <section id="listaPedidos" class="reservations-grid">
+        <p>Cargando pedidos...</p>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/pedidos.js"></script>
+</body>
+</html>
