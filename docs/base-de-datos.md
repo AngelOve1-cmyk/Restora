@@ -88,7 +88,7 @@ El módulo de reservas usa `GET_LOCK` / `RELEASE_LOCK` (bloqueos con nombre de M
 
 ## Migración 001 (módulo de reservas)
 
-Los ajustes posteriores (duplicados configurables, reservas por cerrar, reservas del día en Mesas) **no requirieron cambios de esquema**. La migración 001 sigue siendo la única pendiente.
+Los ajustes posteriores (duplicados configurables, reservas por cerrar, reservas del día en Mesas) **no requirieron cambios de esquema**. La migración 001 es la única.
 
 | Cambio | Motivo |
 |---|---|
@@ -108,9 +108,15 @@ Las reservas que ya existían reciben como `creado_en` la fecha en que se aplica
 |---|---|
 | `restora_test` | Creada desde `restora.sql` (equivale a tener la migración aplicada). |
 | Copia temporal de `restora` (`restora_migracion_prueba`, ya eliminada) | Migración aplicada con éxito el 07/12/2026. El esquema resultante fue **idéntico** al de `restora.sql`. |
-| `restora` (original) | **PENDIENTE de autorización.** Sin modificar. |
+| `restora` (original) | **Aplicada el 08/12/2026.** Respaldo previo: `database/backups/restora_20261208_180358_pre_migracion_001.sql` (verificado restaurándolo en una base temporal, checksums idénticos). Esquema resultante **idéntico** al de `restora.sql`. Datos conservados: 1 usuario, 5 mesas y la reserva #1; la mesa 5 pasó de "Reservada" a "Disponible". |
 
-> **Importante:** el backend actual consulta las columnas nuevas (`notas`, `creado_en`…). Hasta que se migre `restora`, el módulo de reservas falla con esa base. Mesas y login siguen funcionando. Mientras tanto, la aplicación puede probarse con `DB_NAME=restora_test`.
+### Incidencia al aplicarla en `restora` (resuelta)
+
+La primera versión del archivo usaba `DROP KEY mesa_id`. En la base original ese índice lo había creado InnoDB automáticamente junto con la clave foránea, y InnoDB lo eliminó solo al añadirse `idx_reservas_mesa_fecha_hora`. Por eso la sentencia falló (`ERROR 1091`) después de aplicar las columnas e índices nuevos y de quitar la FK antigua. En las copias restauradas desde un volcado el índice es explícito, y por eso el ensayo previo no lo detectó.
+
+- No se modificó ni perdió ningún dato: el fallo ocurrió antes de los pasos que tocan datos.
+- Se completaron a mano los dos pasos restantes (nueva FK `fk_reservas_mesa` y el `UPDATE` de mesas).
+- El archivo ahora usa `DROP KEY IF EXISTS mesa_id`, así funciona en los dos casos.
 
 ## Respaldos
 

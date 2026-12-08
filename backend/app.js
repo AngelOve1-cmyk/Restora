@@ -1,5 +1,6 @@
 require('dotenv').config({ quiet: true });
 
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 
@@ -14,9 +15,16 @@ app.use(cors());
 app.use(express.json());
 
 
+/*
+  La página web (carpeta frontend) se sirve desde el mismo servidor:
+  http://localhost:3000 abre el inicio de sesión. Así no hace falta
+  un segundo servidor (Live Server) para probar la aplicación.
+*/
 app.get('/', (req, res) => {
-  res.send('Servidor de Restora funcionando');
+  res.redirect('/login.html');
 });
+
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 app.use('/api/mesas', mesasRoutes);
 app.use('/api/reservas', reservasRoutes);

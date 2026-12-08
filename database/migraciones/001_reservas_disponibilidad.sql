@@ -40,7 +40,11 @@ ALTER TABLE reservas DROP FOREIGN KEY reservas_ibfk_1;
 
 -- El índice simple que creó la clave foránea original queda cubierto
 -- por idx_reservas_mesa_fecha_hora (empieza por mesa_id).
-ALTER TABLE reservas DROP KEY mesa_id;
+-- IF EXISTS: si ese índice lo generó InnoDB automáticamente (base
+-- original creada con FOREIGN KEY sin KEY explícito), InnoDB ya lo
+-- elimina solo al añadir idx_reservas_mesa_fecha_hora; en una base
+-- restaurada desde un volcado el índice es explícito y sí existe.
+ALTER TABLE reservas DROP KEY IF EXISTS mesa_id;
 
 ALTER TABLE reservas
   ADD CONSTRAINT fk_reservas_mesa FOREIGN KEY (mesa_id) REFERENCES mesas (id)
