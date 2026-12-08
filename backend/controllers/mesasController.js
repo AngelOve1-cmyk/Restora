@@ -263,12 +263,12 @@ const eliminarMesa = async (req, res) => {
 
   } catch (error) {
 
-    // La clave foránea de reservas es ON DELETE RESTRICT:
-    // no se borra una mesa que tenga reservas registradas.
+    // Las claves foráneas de reservas y pedidos son ON DELETE RESTRICT:
+    // no se borra una mesa que tenga reservas o pedidos registrados.
     if (error.code === 'ER_ROW_IS_REFERENCED_2' || error.code === 'ER_ROW_IS_REFERENCED') {
       return res.status(409).json({
-        mensaje: 'No se puede eliminar la mesa porque tiene reservas registradas. ' +
-          'Mueva o elimine esas reservas primero.'
+        mensaje: 'No se puede eliminar la mesa porque tiene reservas o pedidos registrados. ' +
+          'Mueva o elimine esas reservas primero; los pedidos se conservan como historial.'
       });
     }
 

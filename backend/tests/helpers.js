@@ -57,6 +57,11 @@ async function limpiarBase() {
     if (base !== BASE_PRUEBAS) throw new Error('Limpieza bloqueada: no es la base de pruebas');
 
     await conexion.query('SET FOREIGN_KEY_CHECKS = 0');
+    await conexion.query('TRUNCATE TABLE movimientos_inventario');
+    await conexion.query('TRUNCATE TABLE pedido_detalle');
+    await conexion.query('TRUNCATE TABLE pedidos');
+    await conexion.query('TRUNCATE TABLE productos');
+    await conexion.query('TRUNCATE TABLE categorias');
     await conexion.query('TRUNCATE TABLE reservas');
     await conexion.query('TRUNCATE TABLE mesas');
     await conexion.query('TRUNCATE TABLE usuarios');

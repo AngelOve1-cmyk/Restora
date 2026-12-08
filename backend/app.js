@@ -7,6 +7,9 @@ const cors = require('cors');
 const mesasRoutes = require('./routes/mesasRoutes');
 const reservasRoutes = require('./routes/reservasRoutes');
 const authRoutes = require('./routes/authRoutes');
+const inventarioRoutes = require('./routes/inventarioRoutes');
+const pedidosRoutes = require('./routes/pedidosRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -29,6 +32,9 @@ app.use(express.static(path.join(__dirname, '..', 'frontend')));
 app.use('/api/mesas', mesasRoutes);
 app.use('/api/reservas', reservasRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/inventario', inventarioRoutes);
+app.use('/api/pedidos', pedidosRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 
 
 /*
