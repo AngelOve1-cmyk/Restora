@@ -60,7 +60,7 @@ El sistema permitirá gestionar mesas, reservas, pedidos, inventario, usuarios y
 5. Crear un usuario (si la base no tiene ninguno): `node scripts/crearUsuario.js "Nombre" correo@ejemplo.com clave`.
 6. Abrir `http://localhost:3000` en el navegador. El backend sirve también la página web (carpeta `frontend`), así que no hace falta Live Server. La API está en `http://localhost:3000/api`.
 
-Si la base `restora` se creó antes del módulo de reservas actual, hay que aplicarle la migración 001 (ver [Base de datos](docs/base-de-datos.md)).
+Si la base `restora` ya existía, hay que aplicarle las migraciones pendientes de `database/migraciones/` en orden (ver [Base de datos](docs/base-de-datos.md)).
 
 Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_test`, nunca `restora`).
 
@@ -70,10 +70,13 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - [Roadmap](docs/roadmap.md)
 - [Base de datos](docs/base-de-datos.md)
 - [Módulo de reservas](docs/modulo-reservas.md)
+- [Módulos de inventario y pedidos](docs/modulo-inventario-pedidos.md)
 
 ## Estado actual
 
 - Inicio de sesión con contraseñas cifradas (bcrypt).
 - Mesas: CRUD completo.
 - Reservas: completo y probado (disponibilidad por horario, sin solapamientos, estados).
-- Pedidos, inventario y dashboard: pendientes.
+- Inventario: productos, categorías, entradas y salidas con historial, alertas de existencias bajas.
+- Pedidos: productos de Inventario, totales, estados; descuenta existencias al confirmar y las devuelve al cancelar (transacciones).
+- Dashboard: resumen real de pedidos, reservas, mesas, alertas y actividad reciente.

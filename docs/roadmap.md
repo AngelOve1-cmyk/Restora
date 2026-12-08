@@ -34,18 +34,25 @@
 - Agregar productos.
 - Cambiar estados.
 - Calcular totales.
+- Estado (diciembre 2026): completo en la rama `feature/inventario-pedidos`.
+  Usa los productos de Inventario y descuenta o devuelve existencias en
+  transacciones. Ver [modulo-inventario-pedidos.md](modulo-inventario-pedidos.md).
 
 ## Etapa 6 - Inventario
 - Registrar productos.
 - Controlar cantidades.
 - Configurar niveles mínimos.
 - Generar alertas.
+- Estado (diciembre 2026): completo (productos, categorías, movimientos con
+  historial, alertas). Migración 002 aplicada a `restora` el 08/12/2026.
 
 ## Etapa 7 - Dashboard
 - Estadísticas.
 - Indicadores.
 - Productos más vendidos.
 - Estado del inventario.
+- Estado (diciembre 2026): indicadores del día, alertas y actividad reciente
+  con datos reales. Pendiente: productos más vendidos y reportes por período.
 
 ## Etapa 8 - Pruebas
 - Pruebas de los módulos.

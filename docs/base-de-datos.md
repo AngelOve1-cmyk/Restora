@@ -18,6 +18,7 @@ Las pruebas comprueban con `SELECT DATABASE()` que están conectadas a `restora_
 |---|---|
 | `database/restora.sql` | Esquema **completo y actual** (sin datos). Sirve para crear una base desde cero. |
 | `database/migraciones/001_reservas_disponibilidad.sql` | Cambios para actualizar una base creada antes del módulo de reservas actual. |
+| `database/migraciones/002_inventario_pedidos.sql` | Tablas de Inventario y Pedidos (solo `CREATE TABLE`). |
 | `database/usuarios.sql` | Vacío. La tabla `usuarios` está definida en `restora.sql`. |
 | `database/backups/` | Respaldos locales. **Ignorada por Git** (contiene datos y hashes de contraseñas). |
 
@@ -63,11 +64,77 @@ Las pruebas comprueban con `SELECT DATABASE()` que están conectadas a `restora_
 
 Índices: `idx_reservas_mesa_fecha_hora (mesa_id, fecha, hora)` para buscar solapamientos y `idx_reservas_fecha_hora (fecha, hora)` para el listado.
 
+### categorias
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | INT PK AUTO_INCREMENT | |
+| nombre | VARCHAR(60) UNIQUE | |
+| creado_en | TIMESTAMP | |
+
+### productos
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | INT PK AUTO_INCREMENT | |
+| nombre | VARCHAR(100) UNIQUE | |
+| descripcion | VARCHAR(255) NULL | |
+| categoria_id | INT NULL FK → categorias.id | ON DELETE **RESTRICT** |
+| precio | DECIMAL(10,2) | CHECK >= 0 |
+| cantidad | INT | Existencias. CHECK >= 0. Solo cambia con movimientos o pedidos |
+| stock_minimo | INT | CHECK >= 0. Alerta si `cantidad <= stock_minimo` |
+| activo | TINYINT(1) | 0 = no se ofrece en Pedidos |
+| creado_en, actualizado_en | TIMESTAMP | |
+
+### pedidos
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | INT PK AUTO_INCREMENT | Número del pedido |
+| mesa_id | INT NULL FK → mesas.id | ON DELETE **RESTRICT**. NULL = sin mesa |
+| cliente | VARCHAR(100) NULL | Obligatorio (en la API) si no hay mesa |
+| estado | VARCHAR(20) | CHECK: `Pendiente`, `En preparación`, `Listo`, `Entregado`, `Cancelado` |
+| notas | VARCHAR(255) NULL | |
+| total | DECIMAL(10,2) | Calculado por el backend |
+| existencias_descontadas | TINYINT(1) | 1 mientras las existencias del pedido estén descontadas |
+| creado_en, actualizado_en | TIMESTAMP | Fecha y hora del pedido |
+
+### pedido_detalle
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | INT PK AUTO_INCREMENT | |
+| pedido_id | INT FK → pedidos.id | ON DELETE CASCADE |
+| producto_id | INT FK → productos.id | ON DELETE **RESTRICT**. UNIQUE (pedido_id, producto_id) |
+| cantidad | INT | CHECK > 0 |
+| precio_unitario, subtotal | DECIMAL(10,2) | Precio copiado del producto al crear o editar |
+
+### movimientos_inventario
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | INT PK AUTO_INCREMENT | |
+| producto_id | INT FK → productos.id | ON DELETE CASCADE (solo se borra un producto que no está en pedidos) |
+| tipo | VARCHAR(10) | CHECK: `Entrada`, `Salida` |
+| cantidad | INT | CHECK > 0 |
+| cantidad_anterior, cantidad_nueva | INT | Existencias antes y después |
+| motivo | VARCHAR(255) NULL | |
+| pedido_id | INT NULL FK → pedidos.id | Movimiento generado por un pedido (confirmar o cancelar) |
+| creado_en | TIMESTAMP | |
+
+Detalles y reglas: [modulo-inventario-pedidos.md](modulo-inventario-pedidos.md).
+
 ### Relaciones
 
 ```
-mesas 1 ──── N reservas      (reservas.mesa_id → mesas.id, RESTRICT)
-usuarios                     (sin relaciones por ahora)
+mesas      1 ──── N reservas                (reservas.mesa_id, RESTRICT)
+mesas      1 ──── N pedidos                 (pedidos.mesa_id, NULL = sin mesa, RESTRICT)
+pedidos    1 ──── N pedido_detalle          (CASCADE)
+productos  1 ──── N pedido_detalle          (RESTRICT)
+categorias 1 ──── N productos               (productos.categoria_id, NULL = sin categoría, RESTRICT)
+productos  1 ──── N movimientos_inventario  (CASCADE)
+pedidos    1 ──── N movimientos_inventario  (movimientos.pedido_id, NULL si es manual, RESTRICT)
+usuarios                                    (sin relaciones por ahora)
 ```
 
 ## Configuración de la conexión
@@ -117,6 +184,15 @@ La primera versión del archivo usaba `DROP KEY mesa_id`. En la base original es
 - No se modificó ni perdió ningún dato: el fallo ocurrió antes de los pasos que tocan datos.
 - Se completaron a mano los dos pasos restantes (nueva FK `fk_reservas_mesa` y el `UPDATE` de mesas).
 - El archivo ahora usa `DROP KEY IF EXISTS mesa_id`, así funciona en los dos casos.
+
+## Migración 002 (Inventario y Pedidos)
+
+Solo crea las 5 tablas nuevas (`CREATE TABLE IF NOT EXISTS`). No modifica ni borra ninguna tabla o dato existente. Las claves foráneas hacia `mesas` son `RESTRICT`: ya no se puede borrar una mesa que tenga pedidos (la API responde 409).
+
+| Base | Estado |
+|---|---|
+| `restora_test` | Creada desde `restora.sql`. |
+| `restora` (original) | **Aplicada el 08/12/2026.** Respaldo previo: `database/backups/restora_20261208_184101_pre_migracion_002.sql`, verificado restaurándolo en una base temporal (checksums idénticos). Se ensayó antes en esa copia. Después de aplicarla: esquema **idéntico** al de `restora.sql` (8 tablas) y checksums de `usuarios`, `mesas` y `reservas` sin cambios. No se insertaron productos ni pedidos. |
 
 ## Respaldos
 
