@@ -41,6 +41,9 @@
       if (!ok) return;
       form.reset();
       avisar(datos.mensaje);
+    } catch (err) {
+      error.textContent = err.message;
+      error.classList.remove('hidden');
     } finally {
       boton.disabled = false;
     }

@@ -4,7 +4,7 @@
 ========================================================= */
 
 (() => {
-  const { pedir, enviar, crear, boton, fechaHora, crearAvisador, mostrarErroresCampos, vaciar } = Restora;
+  const { pedir, enviar, crear, boton, confirmar, fechaHora, crearAvisador, mostrarErroresCampos, vaciar } = Restora;
   const $ = (id) => document.getElementById(id);
 
   const el = {
@@ -36,7 +36,7 @@
     const { ok, datos } = await pedir('/usuarios');
     vaciar(el.tabla);
     if (!ok) {
-      el.tabla.append(crear('tr', {}, [crear('td', { texto: datos.mensaje || 'No se pudieron cargar los usuarios', atributos: { colspan: 6 } })]));
+      el.tabla.append(crear('tr', { clase: 'fila-vacia' }, [crear('td', { texto: datos.mensaje || 'No se pudieron cargar los usuarios', atributos: { colspan: 5 } })]));
       return;
     }
     const activos = datos.filter((u) => u.activo).length;
@@ -45,17 +45,26 @@
     for (const u of datos) {
       const propio = yo && u.id === yo.id;
       const acciones = crear('td', { clase: 'acciones-fila' }, [
-        boton('Editar', 'edit-button', () => abrirEdicion(u)),
+        boton('Editar', 'edit-button', () => abrirEdicion(u), {}, 'editar'),
         propio
           ? crear('small', { clase: 'field-hint', texto: 'Su contraseña: Mi cuenta' })
-          : boton('Contraseña', 'secondary-button boton-compacto', () => abrirPassword(u)),
-        propio ? null : boton(u.activo ? 'Desactivar' : 'Activar', 'delete-button', () => cambiarActivo(u))
+          : boton('Contraseña', 'secondary-button boton-compacto', () => abrirPassword(u), {}, 'llave'),
+        propio ? null : boton(u.activo ? 'Desactivar' : 'Activar', u.activo ? 'delete-button' : 'secondary-button boton-compacto', () => cambiarActivo(u))
       ]);
+      const esAdmin = u.rol === 'Administrador';
       el.tabla.append(crear('tr', { clase: u.activo ? '' : 'fila-inactiva' }, [
-        crear('td', {}, [crear('strong', { texto: u.nombre }), propio ? crear('span', { clase: 'tag tag-verde', texto: 'Usted' }) : null]),
-        crear('td', { texto: u.email }),
-        crear('td', { texto: u.rol }),
-        crear('td', {}, [crear('span', { clase: `tag ${u.activo ? 'tag-verde' : 'tag-gris'}`, texto: u.activo ? 'Activa' : 'Desactivada' })]),
+        crear('td', {}, [crear('div', { clase: 'celda-usuario' }, [
+          crear('span', { clase: 'avatar', texto: Restora.iniciales(u.nombre), atributos: { 'aria-hidden': 'true' } }),
+          crear('div', {}, [
+            crear('strong', { texto: u.nombre }),
+            propio ? crear('span', { clase: 'tag tag-verde', texto: 'Usted' }) : null,
+            crear('small', { texto: u.email })
+          ])
+        ])]),
+        crear('td', {}, [crear('span', { clase: `tag rol-insignia ${esAdmin ? 'tag-violeta' : 'tag-azul'}` }, [
+          Restora.icono(esAdmin ? 'escudo' : 'persona', 'icono-s'), crear('span', { texto: u.rol })
+        ])]),
+        crear('td', {}, [crear('span', { clase: `estado-cuenta${u.activo ? '' : ' inactiva'}`, texto: u.activo ? 'Activa' : 'Desactivada' })]),
         crear('td', { texto: u.ultimo_acceso ? fechaHora(u.ultimo_acceso) : 'Nunca' }),
         acciones
       ]));
@@ -78,7 +87,7 @@
   function abrirEdicion(u) {
     abrirNuevo();
     editando = u;
-    el.tituloForm.textContent = `Editar usuario: ${u.nombre}`;
+    el.tituloForm.textContent = `Editar a ${u.nombre}`;
     el.nombre.value = u.nombre;
     el.email.value = u.email;
     el.rol.value = u.rol;
@@ -88,7 +97,6 @@
     const propio = yo && u.id === yo.id;
     el.rol.disabled = propio;
     el.grupoActivo.classList.toggle('hidden', propio);
-    el.seccionForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function abrirPassword(u) {
@@ -97,9 +105,8 @@
     el.formPassword.reset();
     mostrarErroresCampos(el.formPassword);
     el.errorPassword.classList.add('hidden');
-    el.tituloPassword.textContent = `Restablecer contraseña: ${u.nombre}`;
+    el.tituloPassword.textContent = `Restablecer contraseña de ${u.nombre}`;
     el.seccionPassword.classList.remove('hidden');
-    el.seccionPassword.scrollIntoView({ behavior: 'smooth', block: 'start' });
     el.passwordNueva.focus();
   }
 
@@ -123,6 +130,9 @@
       avisar(datos.mensaje);
       cerrarFormularios();
       await cargarUsuarios();
+    } catch (error) {
+      el.errorForm.textContent = error.message;
+      el.errorForm.classList.remove('hidden');
     } finally {
       el.btnGuardar.disabled = false;
     }
@@ -145,16 +155,19 @@
       avisar(datos.mensaje);
       cerrarFormularios();
       await cargarUsuarios();
+    } catch (error) {
+      el.errorPassword.textContent = error.message;
+      el.errorPassword.classList.remove('hidden');
     } finally {
       el.btnGuardarPassword.disabled = false;
     }
   });
 
   async function cambiarActivo(u) {
-    const pregunta = u.activo
-      ? `¿Desactivar la cuenta de ${u.nombre}? No podrá iniciar sesión y se cerrarán sus sesiones abiertas.`
-      : `¿Activar la cuenta de ${u.nombre}?`;
-    if (!confirm(pregunta)) return;
+    const aceptado = await confirmar(u.activo
+      ? { titulo: `¿Desactivar la cuenta de ${u.nombre}?`, mensaje: 'No podrá iniciar sesión y se cerrarán sus sesiones abiertas.', aceptar: 'Desactivar', peligro: true }
+      : { titulo: `¿Activar la cuenta de ${u.nombre}?`, mensaje: 'Podrá volver a iniciar sesión con su contraseña actual.', aceptar: 'Activar' });
+    if (!aceptado) return;
     const { ok, datos } = await enviar(`/usuarios/${u.id}`, 'PUT', { nombre: u.nombre, email: u.email, rol: u.rol, activo: !u.activo });
     avisar(datos.mensaje || 'No se pudo cambiar el estado', ok ? 'exito' : 'error');
     if (ok) await cargarUsuarios();

@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restora | Usuarios</title>
+  <title>Usuarios · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body data-requiere-rol="Administrador">
@@ -11,129 +13,164 @@
   <div class="dashboard-layout">
 
     <aside class="sidebar">
-      <div class="brand">
-        <h2>Restora</h2>
-        <span>Gestión de Restaurantes</span>
-      </div>
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
 
-      <nav>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="mesas.html">Mesas</a>
-        <a href="reservas.html">Reservas</a>
-        <a href="pedidos.html">Pedidos</a>
-        <a href="inventario.html">Inventario</a>
-        <a href="reportes.html" class="solo-admin">Reportes</a>
-        <a href="usuarios.html" class="active solo-admin">Usuarios</a>
-        <a href="cuenta.html">Mi cuenta</a>
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
       </nav>
 
       <div class="sesion-usuario">
-        <strong data-sesion="nombre"></strong>
-        <small data-sesion="rol"></small>
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
       </div>
 
-      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
     </aside>
 
     <main class="main-content">
+      <div class="contenedor">
 
       <header class="topbar">
-        <div>
-          <h1>Usuarios</h1>
-          <p>Cuentas con acceso a RESTORA (solo administradores)</p>
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Gestión</p>
+            <h1>Usuarios</h1>
+            <p>Cuentas con acceso a RESTORA (solo administradores)</p>
+          </div>
         </div>
-        <button type="button" id="btnNuevoUsuario" class="small-button">+ Nuevo usuario</button>
+        <div class="topbar-actions">
+          <button type="button" id="btnNuevoUsuario" class="small-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-mas"></use></svg>Nuevo usuario</button>
+        </div>
       </header>
 
       <div id="avisoUsuarios" class="aviso hidden" role="status" aria-live="polite"></div>
-
-      <!-- CREAR / EDITAR -->
-      <section id="formularioUsuario" class="form-card hidden" aria-labelledby="tituloFormUsuario">
-        <h3 id="tituloFormUsuario">Nuevo usuario</h3>
-        <form id="formUsuario" novalidate>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="nombreUsuarioForm">Nombre</label>
-              <input type="text" id="nombreUsuarioForm" name="nombre" maxlength="100" autocomplete="off">
-              <small class="field-error" data-error-de="nombre"></small>
-            </div>
-            <div class="form-group">
-              <label for="emailUsuario">Correo electrónico</label>
-              <input type="email" id="emailUsuario" name="email" maxlength="150" autocomplete="off">
-              <small class="field-error" data-error-de="email"></small>
-            </div>
-            <div class="form-group">
-              <label for="rolUsuario">Rol</label>
-              <select id="rolUsuario" name="rol">
-                <option value="Empleado">Empleado</option>
-                <option value="Administrador">Administrador</option>
-              </select>
-              <small class="field-error" data-error-de="rol"></small>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grupoPasswordUsuario">
-              <label for="passwordUsuario">Contraseña inicial</label>
-              <input type="password" id="passwordUsuario" name="password" maxlength="72" autocomplete="new-password">
-              <small class="field-hint">Mínimo 8 caracteres, con al menos una letra y un número.</small>
-              <small class="field-error" data-error-de="password"></small>
-            </div>
-            <div class="form-group hidden" id="grupoActivoUsuario">
-              <label class="filter-check"><input type="checkbox" id="activoUsuario" name="activo"> Cuenta activa (puede iniciar sesión)</label>
-              <small class="field-error" data-error-de="activo"></small>
-            </div>
-          </div>
-          <p id="errorFormUsuario" class="form-error hidden" role="alert"></p>
-          <div class="form-actions">
-            <button type="submit" id="btnGuardarUsuario" class="small-button">Guardar</button>
-            <button type="button" id="btnCancelarUsuario" class="secondary-button">Cancelar</button>
-          </div>
-        </form>
-      </section>
-
-      <!-- RESTABLECER CONTRASEÑA -->
-      <section id="formularioPassword" class="form-card hidden" aria-labelledby="tituloFormPassword">
-        <h3 id="tituloFormPassword">Restablecer contraseña</h3>
-        <p class="field-hint">La persona deberá usar esta contraseña en su próximo inicio de sesión. Sus sesiones abiertas se cerrarán.</p>
-        <form id="formPassword" novalidate>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="passwordNueva">Nueva contraseña</label>
-              <input type="password" id="passwordNueva" name="password" maxlength="72" autocomplete="new-password">
-              <small class="field-error" data-error-de="password"></small>
-            </div>
-            <div class="form-group">
-              <label for="passwordConfirmacion">Repita la contraseña</label>
-              <input type="password" id="passwordConfirmacion" name="confirmacion" maxlength="72" autocomplete="new-password">
-              <small class="field-error" data-error-de="confirmacion"></small>
-            </div>
-          </div>
-          <p id="errorFormPassword" class="form-error hidden" role="alert"></p>
-          <div class="form-actions">
-            <button type="submit" id="btnGuardarPassword" class="small-button">Cambiar contraseña</button>
-            <button type="button" id="btnCancelarPassword" class="secondary-button">Cancelar</button>
-          </div>
-        </form>
-      </section>
 
       <p id="resumenUsuarios" class="list-summary"></p>
 
       <section class="table-wrapper">
         <table class="data-table">
           <thead>
-            <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr>
+            <tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr>
           </thead>
           <tbody id="tablaUsuarios">
-            <tr><td colspan="6">Cargando usuarios...</td></tr>
+            <tr><td colspan="5"><div class="cargando">Cargando usuarios...</div></td></tr>
           </tbody>
         </table>
       </section>
 
+      <!-- MODAL: CREAR / EDITAR -->
+      <div id="formularioUsuario" class="modal hidden" data-cancelar="btnCancelarUsuario" aria-labelledby="tituloFormUsuario">
+        <div class="modal-caja">
+        <div class="modal-cabecera">
+          <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-persona"></use></svg></div>
+          <div>
+            <h2 id="tituloFormUsuario">Nuevo usuario</h2>
+            <p>Solo un administrador puede crear cuentas</p>
+          </div>
+          <button type="button" class="modal-cerrar" data-cerrar-modal aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+        </div>
+          <form id="formUsuario" class="modal-formulario" novalidate>
+            <div class="modal-cuerpo">
+              <div class="form-group">
+                <label for="nombreUsuarioForm">Nombre</label>
+                <input type="text" id="nombreUsuarioForm" name="nombre" maxlength="100" autocomplete="off">
+                <small class="field-error" data-error-de="nombre"></small>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="emailUsuario">Correo electrónico</label>
+                  <input type="email" id="emailUsuario" name="email" maxlength="150" autocomplete="off">
+                  <small class="field-error" data-error-de="email"></small>
+                </div>
+                <div class="form-group">
+                  <label for="rolUsuario">Rol</label>
+                  <select id="rolUsuario" name="rol">
+                    <option value="Empleado">Empleado</option>
+                    <option value="Administrador">Administrador</option>
+                  </select>
+                  <small class="field-error" data-error-de="rol"></small>
+                </div>
+              </div>
+              <div class="form-group" id="grupoPasswordUsuario">
+                <label for="passwordUsuario">Contraseña inicial</label>
+                <input type="password" id="passwordUsuario" name="password" maxlength="72" autocomplete="new-password">
+                <small class="field-hint">Mínimo 8 caracteres, con al menos una letra y un número.</small>
+                <small class="field-error" data-error-de="password"></small>
+              </div>
+              <div class="form-group hidden" id="grupoActivoUsuario">
+                <label class="filter-check"><input type="checkbox" id="activoUsuario" name="activo"> Cuenta activa (puede iniciar sesión)</label>
+                <small class="field-error" data-error-de="activo"></small>
+              </div>
+              <p id="errorFormUsuario" class="form-error hidden" role="alert"></p>
+            </div>
+            <div class="modal-pie">
+              <button type="button" id="btnCancelarUsuario" class="secondary-button">Cancelar</button>
+              <button type="submit" id="btnGuardarUsuario" class="small-button">Guardar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: RESTABLECER CONTRASEÑA -->
+      <div id="formularioPassword" class="modal modal-estrecho hidden" data-cancelar="btnCancelarPassword" aria-labelledby="tituloFormPassword">
+        <div class="modal-caja">
+        <div class="modal-cabecera">
+          <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-llave"></use></svg></div>
+          <div>
+            <h2 id="tituloFormPassword">Restablecer contraseña</h2>
+            <p>La persona deberá usarla en su próximo inicio de sesión. Sus sesiones abiertas se cerrarán.</p>
+          </div>
+          <button type="button" class="modal-cerrar" data-cerrar-modal aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+        </div>
+          <form id="formPassword" class="modal-formulario" novalidate>
+            <div class="modal-cuerpo">
+              <div class="form-group">
+                <label for="passwordNueva">Nueva contraseña</label>
+                <input type="password" id="passwordNueva" name="password" maxlength="72" autocomplete="new-password">
+                <small class="field-hint">Mínimo 8 caracteres, con al menos una letra y un número.</small>
+                <small class="field-error" data-error-de="password"></small>
+              </div>
+              <div class="form-group">
+                <label for="passwordConfirmacion">Repita la contraseña</label>
+                <input type="password" id="passwordConfirmacion" name="confirmacion" maxlength="72" autocomplete="new-password">
+                <small class="field-error" data-error-de="confirmacion"></small>
+              </div>
+              <p id="errorFormPassword" class="form-error hidden" role="alert"></p>
+            </div>
+            <div class="modal-pie">
+              <button type="button" id="btnCancelarPassword" class="secondary-button">Cancelar</button>
+              <button type="submit" id="btnGuardarPassword" class="small-button">Cambiar contraseña</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      </div>
     </main>
+
   </div>
 
   <script src="js/auth.js"></script>
   <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/usuarios.js"></script>
 </body>
 </html>

@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restora | Reportes</title>
+  <title>Reportes · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body data-requiere-rol="Administrador">
@@ -11,38 +13,49 @@
   <div class="dashboard-layout">
 
     <aside class="sidebar">
-      <div class="brand">
-        <h2>Restora</h2>
-        <span>Gestión de Restaurantes</span>
-      </div>
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
 
-      <nav>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="mesas.html">Mesas</a>
-        <a href="reservas.html">Reservas</a>
-        <a href="pedidos.html">Pedidos</a>
-        <a href="inventario.html">Inventario</a>
-        <a href="reportes.html" class="solo-admin active">Reportes</a>
-        <a href="usuarios.html" class="solo-admin">Usuarios</a>
-        <a href="cuenta.html">Mi cuenta</a>
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
       </nav>
 
       <div class="sesion-usuario">
-        <strong data-sesion="nombre"></strong>
-        <small data-sesion="rol"></small>
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
       </div>
 
-      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
     </aside>
 
     <main class="main-content">
+      <div class="contenedor">
 
       <header class="topbar">
-        <div>
-          <h1>Reportes</h1>
-          <p>Ventas = pedidos entregados en el período. Los pedidos cancelados o en curso no se cuentan.</p>
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Gestión</p>
+            <h1>Reportes</h1>
+            <p>Ventas = pedidos entregados en el período. Los pedidos cancelados o en curso no se cuentan.</p>
+          </div>
         </div>
-        <span class="user-badge" data-sesion="nombre"></span>
       </header>
 
       <!-- FILTROS DE PERÍODO -->
@@ -190,11 +203,14 @@
         </div>
       </section>
 
+      </div>
     </main>
 
   </div>
+
   <script src="js/auth.js"></script>
   <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
   <script src="vendor/chart.umd.min.js"></script>
   <script src="js/reportes.js"></script>
 </body>

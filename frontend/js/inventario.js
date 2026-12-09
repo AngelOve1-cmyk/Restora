@@ -4,7 +4,7 @@
 ========================================================= */
 
 (() => {
-  const { pedir, enviar, crear, boton, moneda, fechaHora, crearAvisador, mostrarErroresCampos, vaciar } = Restora;
+  const { pedir, enviar, crear, boton, confirmar, moneda, fechaHora, crearAvisador, mostrarErroresCampos, vaciar } = Restora;
   const $ = (id) => document.getElementById(id);
 
   const el = {
@@ -65,15 +65,18 @@
   function pintarCategorias() {
     vaciar(el.listaCategorias);
     if (categorias.length === 0) {
-      el.listaCategorias.append(crear('li', { clase: 'field-hint', texto: 'Aún no hay categorías.' }));
+      el.listaCategorias.append(crear('li', { clase: 'lista-vacia' }, [Restora.icono('etiqueta', 'icono-s'), crear('span', { texto: 'Aún no hay categorías.' })]));
       return;
     }
     for (const c of categorias) {
       el.listaCategorias.append(crear('li', {}, [
-        crear('span', { texto: `${c.nombre} (${c.productos} producto${c.productos === 1 ? '' : 's'})` }),
+        crear('span', { clase: 'categoria-nombre' }, [
+          crear('span', { texto: c.nombre }),
+          crear('small', { texto: `${c.productos} producto${c.productos === 1 ? '' : 's'}` })
+        ]),
         crear('span', { clase: 'acciones-fila' }, [
-          boton('Renombrar', 'edit-button', () => renombrarCategoria(c)),
-          boton('Eliminar', 'delete-button', () => eliminarCategoria(c))
+          boton('', 'btn-icono', () => renombrarCategoria(c), { 'aria-label': `Renombrar ${c.nombre}`, title: 'Renombrar' }, 'editar'),
+          boton('', 'btn-icono peligro', () => eliminarCategoria(c), { 'aria-label': `Eliminar ${c.nombre}`, title: 'Eliminar' }, 'eliminar')
         ])
       ]));
     }
@@ -87,10 +90,15 @@
     el.nombreCategoria.value = '';
     avisar(datos.mensaje);
     await cargarCategorias();
+    actualizarEstadisticas();
   });
 
   async function renombrarCategoria(c) {
-    const nombre = prompt('Nuevo nombre de la categoría:', c.nombre);
+    const nombre = await Restora.ui.pedirTexto({
+      titulo: 'Renombrar categoría',
+      mensaje: `Los productos de "${c.nombre}" conservarán la categoría.`,
+      campo: { etiqueta: 'Nuevo nombre', valor: c.nombre, max: 60 }
+    });
     if (nombre === null || nombre.trim() === c.nombre) return;
     const { ok, datos } = await enviar(`/inventario/categorias/${c.id}`, 'PUT', { nombre });
     avisar(datos.mensaje || 'Error al renombrar', ok ? 'exito' : 'error');
@@ -98,10 +106,15 @@
   }
 
   async function eliminarCategoria(c) {
-    if (!confirm(`¿Eliminar la categoría "${c.nombre}"?`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar la categoría "${c.nombre}"?`,
+      mensaje: 'Solo se pueden eliminar categorías sin productos.',
+      aceptar: 'Eliminar', peligro: true
+    }))) return;
     const { ok, datos } = await pedir(`/inventario/categorias/${c.id}`, { method: 'DELETE' });
     avisar(datos.mensaje || 'Error al eliminar', ok ? 'exito' : 'error');
     if (ok) await cargarCategorias();
+    actualizarEstadisticas();
   }
 
   /* ---------------- PRODUCTOS ---------------- */
@@ -122,7 +135,7 @@
       pintarProductos(datos);
     } catch (error) {
       vaciar(el.tabla);
-      el.tabla.append(crear('tr', {}, [crear('td', { texto: error.message, atributos: { colspan: 6 } })]));
+      el.tabla.append(crear('tr', { clase: 'fila-vacia' }, [crear('td', { texto: error.message, atributos: { colspan: 6 } })]));
       el.resumen.textContent = '';
     }
   }
@@ -131,33 +144,57 @@
     vaciar(el.tabla);
     el.resumen.textContent = `${productos.length} producto${productos.length === 1 ? '' : 's'}`;
     if (productos.length === 0) {
-      el.tabla.append(crear('tr', {}, [crear('td', { texto: 'No hay productos que coincidan con los filtros.', atributos: { colspan: 6 } })]));
+      el.tabla.append(crear('tr', { clase: 'fila-vacia' }, [crear('td', { texto: 'No hay productos que coincidan con los filtros.', atributos: { colspan: 6 } })]));
       return;
     }
     for (const p of productos) {
-      const nombre = crear('td', {}, [
-        crear('strong', { texto: p.nombre }),
-        p.activo ? null : crear('span', { clase: 'tag tag-gris', texto: 'Desactivado' }),
-        p.descripcion ? crear('small', { clase: 'celda-descripcion', texto: p.descripcion }) : null
-      ]);
-      const existencias = crear('td', {}, [
-        crear('span', { clase: `existencias ${p.agotado ? 'existencias-agotado' : p.bajo_stock ? 'existencias-bajo' : ''}`, texto: p.cantidad }),
-        p.agotado ? crear('span', { clase: 'tag tag-rojo', texto: 'Agotado' }) : p.bajo_stock ? crear('span', { clase: 'tag tag-ambar', texto: 'Bajo' }) : null
-      ]);
+      const nombre = crear('td', {}, [crear('div', { clase: 'celda-producto' }, [
+        crear('span', { clase: 'inicial-producto', texto: p.nombre.trim().charAt(0).toUpperCase(), atributos: { 'aria-hidden': 'true' } }),
+        crear('div', {}, [
+          crear('strong', { texto: p.nombre }),
+          p.activo ? null : crear('span', { clase: 'tag tag-gris', texto: 'Desactivado' }),
+          p.descripcion ? crear('small', { clase: 'celda-descripcion', texto: p.descripcion }) : null
+        ])
+      ])]);
+
+      // Nivel: existencias respecto al doble del mínimo (lleno = holgado)
+      const referencia = Math.max(p.stock_minimo * 2, 1);
+      const nivel = crear('span');
+      nivel.style.width = `${Math.min(100, Math.round((p.cantidad / referencia) * 100))}%`;
+      const existencias = crear('td', {}, [crear('div', { clase: 'existencias-celda' }, [
+        crear('div', { clase: 'existencias-fila' }, [
+          crear('span', { clase: `existencias ${p.agotado ? 'existencias-agotado' : p.bajo_stock ? 'existencias-bajo' : ''}`, texto: p.cantidad }),
+          p.agotado ? crear('span', { clase: 'tag tag-rojo', texto: 'Agotado' }) : p.bajo_stock ? crear('span', { clase: 'tag tag-ambar', texto: 'Bajo' }) : null
+        ]),
+        crear('div', { clase: `nivel-stock${p.agotado ? ' agotado' : p.bajo_stock ? ' bajo' : ''}`, atributos: { 'aria-hidden': 'true' } }, [nivel])
+      ])]);
       const acciones = crear('td', { clase: 'acciones-fila' }, [
-        boton('Movimiento', 'small-button boton-compacto solo-admin', () => abrirMovimiento(p)),
-        boton('Historial', 'secondary-button boton-compacto', () => abrirHistorial(p)),
-        boton('Editar', 'edit-button solo-admin', () => abrirEdicion(p)),
+        boton('Movimiento', 'small-button boton-compacto solo-admin', () => abrirMovimiento(p), {}, 'movimiento'),
+        boton('', 'btn-icono', () => abrirHistorial(p), { 'aria-label': `Historial de ${p.nombre}`, title: 'Historial' }, 'historial'),
+        boton('', 'btn-icono solo-admin', () => abrirEdicion(p), { 'aria-label': `Editar ${p.nombre}`, title: 'Editar' }, 'editar'),
         p.eliminable
-          ? boton('Eliminar', 'delete-button solo-admin', () => eliminarProducto(p))
-          : boton(p.activo ? 'Desactivar' : 'Activar', 'delete-button solo-admin', () => cambiarActivo(p),
+          ? boton('', 'btn-icono peligro solo-admin', () => eliminarProducto(p), { 'aria-label': `Eliminar ${p.nombre}`, title: 'Eliminar' }, 'eliminar')
+          : boton(p.activo ? 'Desactivar' : 'Activar', 'secondary-button boton-compacto solo-admin', () => cambiarActivo(p),
               { title: 'Este producto aparece en pedidos: no se puede eliminar' })
       ]);
       el.tabla.append(crear('tr', { clase: p.activo ? '' : 'fila-inactiva' }, [
-        nombre, crear('td', { texto: p.categoria || '—' }), crear('td', { texto: moneda(p.precio) }),
-        existencias, crear('td', { texto: p.stock_minimo }), acciones
+        nombre, crear('td', { texto: p.categoria || '—' }), crear('td', { clase: 'numero', texto: moneda(p.precio) }),
+        existencias, crear('td', { clase: 'numero', texto: p.stock_minimo }), acciones
       ]));
     }
+  }
+
+  // Indicadores superiores (independientes de los filtros)
+  async function actualizarEstadisticas() {
+    try {
+      const [activos, alertas] = await Promise.all([pedir('/inventario/productos?estado=activos'), pedir('/inventario/alertas')]);
+      if (activos.ok) $('statProductos').textContent = activos.datos.length;
+      if (alertas.ok) {
+        $('statBajos').textContent = alertas.datos.length;
+        $('statAgotados').textContent = alertas.datos.filter((p) => p.agotado).length;
+      }
+      $('statCategorias').textContent = categorias.length;
+    } catch { /* el listado ya informa del error */ }
   }
 
   async function cargarAlertas() {
@@ -170,12 +207,15 @@
       (agotados ? ` (${agotados} agotado${agotados === 1 ? '' : 's'})` : '');
     vaciar(el.listaAlertas);
     for (const p of datos.slice(0, 8)) {
-      el.listaAlertas.append(crear('li', { texto: `${p.nombre}: ${p.cantidad} (mínimo ${p.stock_minimo})` }));
+      el.listaAlertas.append(crear('li', {}, [
+        crear('span', { clase: `tag ${p.agotado ? 'tag-rojo' : 'tag-ambar'}`, texto: p.agotado ? 'Agotado' : 'Bajo' }),
+        crear('span', { texto: `${p.nombre}: ${p.cantidad} (mín. ${p.stock_minimo})` })
+      ]));
     }
     if (datos.length > 8) el.listaAlertas.append(crear('li', { texto: `y ${datos.length - 8} más…` }));
   }
 
-  const recargar = () => Promise.all([cargarProductos(), cargarAlertas()]);
+  const recargar = () => Promise.all([cargarProductos(), cargarAlertas(), actualizarEstadisticas()]);
 
   /* ---------------- FORMULARIO PRODUCTO ---------------- */
 
@@ -201,7 +241,7 @@
   function abrirEdicion(p) {
     abrirNuevo();
     productoEditando = p;
-    el.tituloProducto.textContent = `Editar producto: ${p.nombre}`;
+    el.tituloProducto.textContent = `Editar ${p.nombre}`;
     el.nombre.value = p.nombre;
     el.categoria.value = p.categoria_id ?? '';
     el.precio.value = p.precio.toFixed(2);
@@ -210,7 +250,6 @@
     el.activo.checked = p.activo;
     el.grupoCantidad.classList.add('hidden');
     el.grupoActivo.classList.remove('hidden');
-    el.seccionProducto.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   el.formProducto.addEventListener('submit', async (e) => {
@@ -246,7 +285,11 @@
   });
 
   async function eliminarProducto(p) {
-    if (!confirm(`¿Eliminar "${p.nombre}"? También se borrará su historial de movimientos.`)) return;
+    if (!(await confirmar({
+      titulo: `¿Eliminar "${p.nombre}"?`,
+      mensaje: 'También se borrará su historial de movimientos. Esta acción no se puede deshacer.',
+      aceptar: 'Eliminar producto', peligro: true
+    }))) return;
     const { ok, datos } = await pedir(`/inventario/productos/${p.id}`, { method: 'DELETE' });
     avisar(datos.mensaje || 'Error al eliminar', ok ? 'exito' : 'error');
     if (ok) await Promise.all([recargar(), cargarCategorias()]);
@@ -254,7 +297,11 @@
 
   async function cambiarActivo(p) {
     const accion = p.activo ? 'desactivar' : 'activar';
-    if (!confirm(`¿${accion[0].toUpperCase() + accion.slice(1)} "${p.nombre}"?` + (p.activo ? ' Dejará de ofrecerse en Pedidos.' : ''))) return;
+    if (!(await confirmar({
+      titulo: `¿${accion[0].toUpperCase() + accion.slice(1)} "${p.nombre}"?`,
+      mensaje: p.activo ? 'Dejará de ofrecerse en Pedidos. Su historial se conserva.' : 'Volverá a ofrecerse en Pedidos.',
+      aceptar: accion[0].toUpperCase() + accion.slice(1), peligro: p.activo
+    }))) return;
     const { ok, datos } = await enviar(`/inventario/productos/${p.id}`, 'PUT', {
       nombre: p.nombre, categoria_id: p.categoria_id, precio: p.precio.toFixed(2),
       stock_minimo: p.stock_minimo, descripcion: p.descripcion, activo: !p.activo
@@ -271,10 +318,9 @@
     el.formMovimiento.reset();
     mostrarErroresCampos(el.formMovimiento);
     el.errorMovimiento.classList.add('hidden');
-    el.tituloMovimiento.textContent = `Registrar movimiento: ${p.nombre}`;
+    el.tituloMovimiento.textContent = `Movimiento: ${p.nombre}`;
     el.existenciasMovimiento.textContent = `Existencias actuales: ${p.cantidad} · Stock mínimo: ${p.stock_minimo}`;
     el.seccionMovimiento.classList.remove('hidden');
-    el.seccionMovimiento.scrollIntoView({ behavior: 'smooth', block: 'start' });
     el.cantidadMov.focus();
   }
 
@@ -307,23 +353,22 @@
     const ruta = p ? `/inventario/productos/${p.id}/movimientos` : '/inventario/movimientos?limite=200';
     const { ok, datos } = await pedir(ruta);
     if (!ok) { avisar(datos.mensaje || 'No se pudo cargar el historial', 'error'); return; }
-    el.tituloHistorial.textContent = p ? `Historial de movimientos: ${p.nombre}` : 'Historial de movimientos (últimos 200)';
+    el.tituloHistorial.textContent = p ? `Historial: ${p.nombre}` : 'Historial de movimientos (últimos 200)';
     vaciar(el.tablaHistorial);
     if (datos.length === 0) {
-      el.tablaHistorial.append(crear('tr', {}, [crear('td', { texto: 'Sin movimientos registrados.', atributos: { colspan: 6 } })]));
+      el.tablaHistorial.append(crear('tr', { clase: 'fila-vacia' }, [crear('td', { texto: 'Sin movimientos registrados.', atributos: { colspan: 6 } })]));
     }
     for (const m of datos) {
       el.tablaHistorial.append(crear('tr', {}, [
         crear('td', { texto: fechaHora(m.creado_en) }),
         crear('td', { texto: m.producto }),
         crear('td', {}, [crear('span', { clase: `tag ${m.tipo === 'Entrada' ? 'tag-verde' : 'tag-rojo'}`, texto: m.tipo })]),
-        crear('td', { texto: (m.tipo === 'Entrada' ? '+' : '−') + m.cantidad }),
+        crear('td', { clase: `numero cantidad-mov ${m.tipo === 'Entrada' ? 'entrada' : 'salida'}`, texto: (m.tipo === 'Entrada' ? '+' : '−') + m.cantidad }),
         crear('td', { texto: `${m.cantidad_anterior} → ${m.cantidad_nueva}` }),
         crear('td', { texto: m.motivo || '—' })
       ]));
     }
     el.seccionHistorial.classList.remove('hidden');
-    el.seccionHistorial.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   /* ---------------- EVENTOS ---------------- */
@@ -333,7 +378,7 @@
   el.btnCancelarMovimiento.addEventListener('click', cerrarFormularios);
   el.btnVerHistorial.addEventListener('click', () => abrirHistorial());
   el.btnCerrarHistorial.addEventListener('click', () => el.seccionHistorial.classList.add('hidden'));
-  el.btnVerCategorias.addEventListener('click', () => el.seccionCategorias.classList.toggle('hidden'));
+  el.btnVerCategorias.addEventListener('click', () => el.seccionCategorias.classList.remove('hidden'));
   el.btnCerrarCategorias.addEventListener('click', () => el.seccionCategorias.classList.add('hidden'));
   el.btnFiltrarAlertas.addEventListener('click', () => { el.filtroBajo.checked = true; el.filtroEstado.value = 'activos'; cargarProductos(); });
 

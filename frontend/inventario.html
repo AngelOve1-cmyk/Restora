@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restora | Inventario</title>
+  <title>Inventario · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -11,176 +13,95 @@
   <div class="dashboard-layout">
 
     <aside class="sidebar">
-      <div class="brand">
-        <h2>Restora</h2>
-        <span>Gestión de Restaurantes</span>
-      </div>
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
 
-      <nav>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="mesas.html">Mesas</a>
-        <a href="reservas.html">Reservas</a>
-        <a href="pedidos.html">Pedidos</a>
-        <a href="inventario.html" class="active">Inventario</a>
-        <a href="reportes.html" class="solo-admin">Reportes</a>
-        <a href="usuarios.html" class="solo-admin">Usuarios</a>
-        <a href="cuenta.html">Mi cuenta</a>
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html" class="active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
       </nav>
 
       <div class="sesion-usuario">
-        <strong data-sesion="nombre"></strong>
-        <small data-sesion="rol"></small>
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
       </div>
 
-      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
     </aside>
 
     <main class="main-content">
+      <div class="contenedor">
 
       <header class="topbar">
-        <div>
-          <h1>Inventario</h1>
-          <p>Productos, existencias y movimientos</p>
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Gestión</p>
+            <h1>Inventario</h1>
+            <p>Productos, existencias y movimientos</p>
+          </div>
         </div>
         <div class="topbar-actions">
-          <button type="button" id="btnVerCategorias" class="secondary-button solo-admin">Categorías</button>
-          <button type="button" id="btnVerHistorial" class="secondary-button">Historial</button>
-          <button type="button" id="btnNuevoProducto" class="small-button solo-admin">+ Nuevo producto</button>
+          <button type="button" id="btnVerCategorias" class="secondary-button solo-admin"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-etiqueta"></use></svg>Categorías</button>
+          <button type="button" id="btnVerHistorial" class="secondary-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-historial"></use></svg>Historial</button>
+          <button type="button" id="btnNuevoProducto" class="small-button solo-admin"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-mas"></use></svg>Nuevo producto</button>
         </div>
       </header>
 
       <div id="avisoInventario" class="aviso hidden" role="status" aria-live="polite"></div>
 
+      <section class="stats-grid" aria-label="Resumen del inventario">
+        <div class="stat-card">
+          <div class="stat-cabecera"><span>Productos activos</span><span class="stat-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg></span></div>
+          <h2 id="statProductos">–</h2>
+          <small class="stat-detalle">Disponibles para Pedidos</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-cabecera"><span>Existencias bajas</span><span class="stat-icono ambar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-alerta"></use></svg></span></div>
+          <h2 id="statBajos">–</h2>
+          <small class="stat-detalle">En o bajo el stock mínimo</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-cabecera"><span>Agotados</span><span class="stat-icono rojo"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-error"></use></svg></span></div>
+          <h2 id="statAgotados">–</h2>
+          <small class="stat-detalle">Sin existencias</small>
+        </div>
+        <div class="stat-card">
+          <div class="stat-cabecera"><span>Categorías</span><span class="stat-icono violeta"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-etiqueta"></use></svg></span></div>
+          <h2 id="statCategorias">–</h2>
+          <small class="stat-detalle">Para organizar los productos</small>
+        </div>
+      </section>
+
       <!-- ALERTAS DE EXISTENCIAS BAJAS -->
       <section id="panelAlertas" class="por-cerrar hidden" aria-live="polite">
         <div class="por-cerrar-header">
           <p id="resumenAlertas"></p>
-          <button type="button" id="btnFiltrarAlertas" class="secondary-button">Ver solo estos</button>
+          <button type="button" id="btnFiltrarAlertas" class="secondary-button boton-compacto">Ver solo estos</button>
         </div>
         <ul id="listaAlertas" class="lista-alertas"></ul>
-      </section>
-
-      <!-- CATEGORÍAS -->
-      <section id="seccionCategorias" class="form-card hidden" aria-labelledby="tituloCategorias">
-        <div class="detail-header">
-          <h3 id="tituloCategorias">Categorías</h3>
-          <button type="button" id="btnCerrarCategorias" class="secondary-button">Cerrar</button>
-        </div>
-        <form id="formCategoria" class="inline-form" novalidate>
-          <div class="form-group">
-            <label for="nombreCategoria">Nueva categoría</label>
-            <input type="text" id="nombreCategoria" name="nombre" maxlength="60" placeholder="Ej.: Bebidas" autocomplete="off">
-            <small class="field-error" data-error-de="nombre"></small>
-          </div>
-          <button type="submit" class="small-button">Agregar</button>
-        </form>
-        <ul id="listaCategorias" class="lista-simple"></ul>
-      </section>
-
-      <!-- FORMULARIO PRODUCTO -->
-      <section id="formularioProducto" class="form-card hidden" aria-labelledby="tituloFormProducto">
-        <h3 id="tituloFormProducto">Registrar producto</h3>
-        <form id="formProducto" novalidate>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="nombreProducto">Nombre</label>
-              <input type="text" id="nombreProducto" name="nombre" maxlength="100" autocomplete="off">
-              <small class="field-error" data-error-de="nombre"></small>
-            </div>
-            <div class="form-group">
-              <label for="categoriaProducto">Categoría</label>
-              <select id="categoriaProducto" name="categoria_id"></select>
-              <small class="field-error" data-error-de="categoria_id"></small>
-            </div>
-            <div class="form-group">
-              <label for="precioProducto">Precio (RD$)</label>
-              <input type="number" id="precioProducto" name="precio" min="0" step="0.01">
-              <small class="field-error" data-error-de="precio"></small>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grupoCantidadInicial">
-              <label for="cantidadProducto">Cantidad inicial</label>
-              <input type="number" id="cantidadProducto" name="cantidad" min="0" step="1" value="0">
-              <small class="field-error" data-error-de="cantidad"></small>
-            </div>
-            <div class="form-group">
-              <label for="minimoProducto">Stock mínimo</label>
-              <input type="number" id="minimoProducto" name="stock_minimo" min="0" step="1" value="0">
-              <small class="field-hint">Se mostrará una alerta cuando las existencias lleguen a este valor.</small>
-              <small class="field-error" data-error-de="stock_minimo"></small>
-            </div>
-            <div class="form-group hidden" id="grupoActivo">
-              <label class="filter-check"><input type="checkbox" id="activoProducto" name="activo"> Activo (se ofrece en Pedidos)</label>
-            </div>
-          </div>
-          <div class="form-group">
-            <label for="descripcionProducto">Descripción (opcional)</label>
-            <textarea id="descripcionProducto" name="descripcion" maxlength="255" rows="2"></textarea>
-            <small class="field-error" data-error-de="descripcion"></small>
-          </div>
-          <p id="errorFormProducto" class="form-error hidden" role="alert"></p>
-          <div class="form-actions">
-            <button type="submit" id="btnGuardarProducto" class="small-button">Guardar producto</button>
-            <button type="button" id="btnCancelarProducto" class="secondary-button">Cancelar</button>
-          </div>
-        </form>
-      </section>
-
-      <!-- FORMULARIO MOVIMIENTO -->
-      <section id="formularioMovimiento" class="form-card hidden" aria-labelledby="tituloMovimiento">
-        <h3 id="tituloMovimiento">Registrar movimiento</h3>
-        <p id="existenciasMovimiento" class="field-hint"></p>
-        <form id="formMovimiento" novalidate>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="tipoMovimiento">Tipo</label>
-              <select id="tipoMovimiento" name="tipo">
-                <option value="Entrada">Entrada (suma)</option>
-                <option value="Salida">Salida (resta)</option>
-              </select>
-              <small class="field-error" data-error-de="tipo"></small>
-            </div>
-            <div class="form-group">
-              <label for="cantidadMovimiento">Cantidad</label>
-              <input type="number" id="cantidadMovimiento" name="cantidad" min="1" step="1">
-              <small class="field-error" data-error-de="cantidad"></small>
-            </div>
-            <div class="form-group">
-              <label for="motivoMovimiento">Motivo (opcional)</label>
-              <input type="text" id="motivoMovimiento" name="motivo" maxlength="255" placeholder="Compra, merma, ajuste...">
-              <small class="field-error" data-error-de="motivo"></small>
-            </div>
-          </div>
-          <p id="errorFormMovimiento" class="form-error hidden" role="alert"></p>
-          <div class="form-actions">
-            <button type="submit" id="btnGuardarMovimiento" class="small-button">Registrar</button>
-            <button type="button" id="btnCancelarMovimiento" class="secondary-button">Cancelar</button>
-          </div>
-        </form>
-      </section>
-
-      <!-- HISTORIAL DE MOVIMIENTOS -->
-      <section id="seccionHistorial" class="form-card detail-card hidden" aria-labelledby="tituloHistorial">
-        <div class="detail-header">
-          <h3 id="tituloHistorial">Historial de movimientos</h3>
-          <button type="button" id="btnCerrarHistorial" class="secondary-button">Cerrar</button>
-        </div>
-        <div class="table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Cantidad</th><th>Antes → Después</th><th>Motivo</th></tr>
-            </thead>
-            <tbody id="tablaHistorial"></tbody>
-          </table>
-        </div>
       </section>
 
       <!-- FILTROS -->
       <section class="filters-bar" aria-label="Filtros de productos">
         <div class="form-group filter-search">
           <label for="filtroTexto">Buscar</label>
-          <input type="search" id="filtroTexto" placeholder="Nombre o descripción" maxlength="100">
+          <div class="campo-icono"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-buscar"></use></svg><input type="search" id="filtroTexto" placeholder="Nombre o descripción" maxlength="100"></div>
         </div>
         <div class="form-group">
           <label for="filtroCategoria">Categoría</label>
@@ -203,19 +124,175 @@
       <section class="table-wrapper">
         <table class="data-table">
           <thead>
-            <tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Existencias</th><th>Mínimo</th><th>Acciones</th></tr>
+            <tr><th>Producto</th><th>Categoría</th><th class="numero">Precio</th><th>Existencias</th><th class="numero">Mínimo</th><th>Acciones</th></tr>
           </thead>
           <tbody id="tablaProductos">
-            <tr><td colspan="6">Cargando productos...</td></tr>
+            <tr><td colspan="6"><div class="cargando">Cargando productos...</div></td></tr>
           </tbody>
         </table>
       </section>
 
+      <!-- MODAL: CATEGORÍAS -->
+      <div id="seccionCategorias" class="modal hidden" data-cancelar="btnCerrarCategorias" aria-labelledby="tituloCategorias">
+        <div class="modal-caja">
+        <div class="modal-cabecera">
+          <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-etiqueta"></use></svg></div>
+          <div>
+            <h2 id="tituloCategorias">Categorías</h2>
+            <p>Agrupan los productos del inventario</p>
+          </div>
+          <button type="button" id="btnCerrarCategorias" class="modal-cerrar" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+        </div>
+          <div class="modal-cuerpo">
+            <form id="formCategoria" class="inline-form" novalidate>
+              <div class="form-group">
+                <label for="nombreCategoria">Nueva categoría</label>
+                <input type="text" id="nombreCategoria" name="nombre" maxlength="60" placeholder="Ej.: Bebidas" autocomplete="off">
+                <small class="field-error" data-error-de="nombre"></small>
+              </div>
+              <button type="submit" class="small-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-mas"></use></svg>Agregar</button>
+            </form>
+            <ul id="listaCategorias" class="lista-simple categorias-lista"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: PRODUCTO -->
+      <div id="formularioProducto" class="modal modal-ancho hidden" data-cancelar="btnCancelarProducto" aria-labelledby="tituloFormProducto">
+        <div class="modal-caja">
+        <div class="modal-cabecera">
+          <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg></div>
+          <div>
+            <h2 id="tituloFormProducto">Registrar producto</h2>
+            <p>Los productos activos se ofrecen en Pedidos</p>
+          </div>
+          <button type="button" class="modal-cerrar" data-cerrar-modal aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+        </div>
+          <form id="formProducto" class="modal-formulario" novalidate>
+            <div class="modal-cuerpo">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="nombreProducto">Nombre</label>
+                  <input type="text" id="nombreProducto" name="nombre" maxlength="100" autocomplete="off">
+                  <small class="field-error" data-error-de="nombre"></small>
+                </div>
+                <div class="form-group">
+                  <label for="categoriaProducto">Categoría</label>
+                  <select id="categoriaProducto" name="categoria_id"></select>
+                  <small class="field-error" data-error-de="categoria_id"></small>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="precioProducto">Precio (RD$)</label>
+                  <input type="number" id="precioProducto" name="precio" min="0" step="0.01">
+                  <small class="field-error" data-error-de="precio"></small>
+                </div>
+                <div class="form-group" id="grupoCantidadInicial">
+                  <label for="cantidadProducto">Cantidad inicial</label>
+                  <input type="number" id="cantidadProducto" name="cantidad" min="0" step="1" value="0">
+                  <small class="field-error" data-error-de="cantidad"></small>
+                </div>
+                <div class="form-group">
+                  <label for="minimoProducto">Stock mínimo</label>
+                  <input type="number" id="minimoProducto" name="stock_minimo" min="0" step="1" value="0">
+                  <small class="field-error" data-error-de="stock_minimo"></small>
+                </div>
+              </div>
+              <p class="field-hint">Se mostrará una alerta cuando las existencias lleguen al stock mínimo.</p>
+              <div class="form-group">
+                <label for="descripcionProducto">Descripción (opcional)</label>
+                <textarea id="descripcionProducto" name="descripcion" maxlength="255" rows="2"></textarea>
+                <small class="field-error" data-error-de="descripcion"></small>
+              </div>
+              <div class="form-group hidden" id="grupoActivo">
+                <label class="filter-check"><input type="checkbox" id="activoProducto" name="activo"> Activo (se ofrece en Pedidos)</label>
+              </div>
+              <p id="errorFormProducto" class="form-error hidden" role="alert"></p>
+            </div>
+            <div class="modal-pie">
+              <button type="button" id="btnCancelarProducto" class="secondary-button">Cancelar</button>
+              <button type="submit" id="btnGuardarProducto" class="small-button">Guardar producto</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: MOVIMIENTO -->
+      <div id="formularioMovimiento" class="modal hidden" data-cancelar="btnCancelarMovimiento" aria-labelledby="tituloMovimiento">
+        <div class="modal-caja">
+        <div class="modal-cabecera">
+          <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-movimiento"></use></svg></div>
+          <div>
+            <h2 id="tituloMovimiento">Registrar movimiento</h2>
+            <p id="existenciasMovimiento"></p>
+          </div>
+          <button type="button" class="modal-cerrar" data-cerrar-modal aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+        </div>
+          <form id="formMovimiento" class="modal-formulario" novalidate>
+            <div class="modal-cuerpo">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="tipoMovimiento">Tipo</label>
+                  <select id="tipoMovimiento" name="tipo">
+                    <option value="Entrada">Entrada (suma)</option>
+                    <option value="Salida">Salida (resta)</option>
+                  </select>
+                  <small class="field-error" data-error-de="tipo"></small>
+                </div>
+                <div class="form-group">
+                  <label for="cantidadMovimiento">Cantidad</label>
+                  <input type="number" id="cantidadMovimiento" name="cantidad" min="1" step="1">
+                  <small class="field-error" data-error-de="cantidad"></small>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="motivoMovimiento">Motivo (opcional)</label>
+                <input type="text" id="motivoMovimiento" name="motivo" maxlength="255" placeholder="Compra, merma, ajuste...">
+                <small class="field-error" data-error-de="motivo"></small>
+              </div>
+              <p id="errorFormMovimiento" class="form-error hidden" role="alert"></p>
+            </div>
+            <div class="modal-pie">
+              <button type="button" id="btnCancelarMovimiento" class="secondary-button">Cancelar</button>
+              <button type="submit" id="btnGuardarMovimiento" class="small-button">Registrar</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: HISTORIAL DE MOVIMIENTOS -->
+      <div id="seccionHistorial" class="modal modal-extra hidden detail-card" data-cancelar="btnCerrarHistorial" aria-labelledby="tituloHistorial">
+        <div class="modal-caja">
+        <div class="modal-cabecera">
+          <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-historial"></use></svg></div>
+          <div>
+            <h2 id="tituloHistorial">Historial de movimientos</h2>
+            <p>Entradas, salidas y movimientos generados por los pedidos</p>
+          </div>
+          <button type="button" id="btnCerrarHistorial" class="modal-cerrar" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+        </div>
+          <div class="modal-cuerpo">
+            <div class="table-wrapper historial-tabla">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th class="numero">Cantidad</th><th>Antes → Después</th><th>Motivo</th></tr>
+                </thead>
+                <tbody id="tablaHistorial"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      </div>
     </main>
+
   </div>
 
   <script src="js/auth.js"></script>
   <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/inventario.js"></script>
 </body>
 </html>
