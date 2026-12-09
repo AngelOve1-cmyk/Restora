@@ -274,5 +274,6 @@ module.exports = {
   ultimaHoraInicio,
   soloDigitos,
   claveTelefono,
+  validarTelefono,
   validarConfirmacionDuplicados
 };

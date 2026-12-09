@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es" class="verificando-sesion">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuración · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/print.css">
+</head>
+<body data-requiere-rol="Administrador">
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
+
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <a href="configuracion.html" class="solo-admin active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-ajustes"></use></svg><span>Configuración</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
+      </nav>
+
+      <div class="sesion-usuario">
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
+      </div>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
+    </aside>
+
+    <main class="main-content">
+      <div class="contenedor">
+
+      <header class="topbar">
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Gestión</p>
+            <h1>Configuración</h1>
+            <p>Datos del restaurante e impuestos para los documentos imprimibles</p>
+          </div>
+        </div>
+      </header>
+
+      <div id="avisoConfiguracion" class="aviso hidden" role="status" aria-live="polite"></div>
+
+      <div class="config-rejilla">
+
+        <form id="formConfiguracion" class="config-formulario solo-pantalla" novalidate>
+
+          <section class="tarjeta" aria-labelledby="tituloDatosRestaurante">
+            <div class="tarjeta-titulo">
+              <span class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+              <div>
+                <h3 id="tituloDatosRestaurante">Datos del restaurante</h3>
+                <p>Aparecen en el encabezado de facturas internas y comandas.</p>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="nombreRestaurante">Nombre del restaurante</label>
+                <input type="text" id="nombreRestaurante" name="nombre" maxlength="100" autocomplete="organization" required>
+                <small class="field-error" data-error-de="nombre"></small>
+              </div>
+              <div class="form-group">
+                <label for="rncRestaurante">RNC <span class="opcional">(opcional)</span></label>
+                <input type="text" id="rncRestaurante" name="rnc" maxlength="20" inputmode="numeric" placeholder="9 u 11 dígitos">
+                <small class="field-error" data-error-de="rnc"></small>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="direccionRestaurante">Dirección <span class="opcional">(opcional)</span></label>
+                <input type="text" id="direccionRestaurante" name="direccion" maxlength="255" autocomplete="street-address">
+                <small class="field-error" data-error-de="direccion"></small>
+              </div>
+              <div class="form-group">
+                <label for="telefonoRestaurante">Teléfono <span class="opcional">(opcional)</span></label>
+                <input type="tel" id="telefonoRestaurante" name="telefono" maxlength="30" autocomplete="tel">
+                <small class="field-error" data-error-de="telefono"></small>
+              </div>
+            </div>
+          </section>
+
+          <section class="tarjeta" aria-labelledby="tituloImpuestos">
+            <div class="tarjeta-titulo">
+              <span class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-dinero"></use></svg></span>
+              <div>
+                <h3 id="tituloImpuestos">Moneda e impuestos</h3>
+                <p>Se aplicarán en las facturas internas de la siguiente fase. Hoy no cambian ningún importe.</p>
+              </div>
+            </div>
+            <div class="form-row form-row-3">
+              <div class="form-group">
+                <label for="monedaRestaurante">Moneda</label>
+                <input type="text" id="monedaRestaurante" name="moneda" maxlength="8" required>
+                <small class="field-error" data-error-de="moneda"></small>
+              </div>
+              <div class="form-group">
+                <label for="itbisRestaurante">ITBIS</label>
+                <div class="campo-sufijo">
+                  <input type="text" id="itbisRestaurante" name="itbis_porcentaje" inputmode="decimal" maxlength="6" aria-describedby="ayudaPorcentajes">
+                  <span aria-hidden="true">%</span>
+                </div>
+                <small class="field-error" data-error-de="itbis_porcentaje"></small>
+              </div>
+              <div class="form-group">
+                <label for="servicioRestaurante">Cargo por servicio</label>
+                <div class="campo-sufijo">
+                  <input type="text" id="servicioRestaurante" name="servicio_porcentaje" inputmode="decimal" maxlength="6" aria-describedby="ayudaPorcentajes">
+                  <span aria-hidden="true">%</span>
+                </div>
+                <small class="field-error" data-error-de="servicio_porcentaje"></small>
+              </div>
+            </div>
+            <p id="ayudaPorcentajes" class="field-hint config-ayuda">De 0 a 100, con hasta 2 decimales. Ambos empiezan en 0 %: RESTORA no asume porcentajes fiscales.</p>
+            <label class="filter-check">
+              <input type="checkbox" id="preciosIncluyen" name="precios_incluyen_impuestos">
+              Los precios de los productos ya incluyen los impuestos
+            </label>
+            <small class="field-error" data-error-de="precios_incluyen_impuestos"></small>
+          </section>
+
+          <section class="tarjeta" aria-labelledby="tituloDocumentos">
+            <div class="tarjeta-titulo">
+              <span class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-documento"></use></svg></span>
+              <div>
+                <h3 id="tituloDocumentos">Documentos</h3>
+                <p>Texto que se imprime al final de cada documento.</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="pieDocumentos">Texto al pie <span class="opcional">(opcional)</span></label>
+              <textarea id="pieDocumentos" name="pie_documentos" maxlength="255" rows="2" placeholder="Por ejemplo: Gracias por su visita"></textarea>
+              <small class="field-error" data-error-de="pie_documentos"></small>
+            </div>
+          </section>
+
+          <p id="errorConfiguracion" class="form-error hidden" role="alert"></p>
+
+          <div class="config-acciones">
+            <p id="estadoCambios" class="config-estado" aria-live="polite"></p>
+            <div class="form-actions">
+              <button type="button" id="btnDescartar" class="secondary-button" disabled>Descartar cambios</button>
+              <button type="submit" id="btnGuardarConfiguracion" class="small-button" disabled>Guardar configuración</button>
+            </div>
+          </div>
+        </form>
+
+        <aside class="config-lateral" aria-labelledby="tituloVistaPrevia">
+          <section class="tarjeta">
+            <div class="panel-cabecera solo-pantalla">
+              <div>
+                <h3 id="tituloVistaPrevia">Vista previa</h3>
+                <p class="field-hint">Encabezado y pie de los documentos imprimibles.</p>
+              </div>
+              <button type="button" id="btnProbarImpresion" class="secondary-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-imprimir"></use></svg>Probar impresión</button>
+            </div>
+
+            <article class="documento" id="vistaDocumento" aria-label="Vista previa del documento">
+              <header class="documento-cabecera">
+                <div class="documento-emisor">
+                  <h2 id="previaNombre"></h2>
+                  <p id="previaRnc"></p>
+                  <p id="previaDireccion"></p>
+                  <p id="previaTelefono"></p>
+                </div>
+                <div class="documento-meta">
+                  <p class="documento-titulo">Documento de ejemplo</p>
+                  <p id="previaImpuestos"></p>
+                </div>
+              </header>
+              <p class="documento-nota">Aquí aparecerán los productos, cantidades y totales.</p>
+              <p class="documento-aviso">Documento interno. No válido como comprobante fiscal.</p>
+              <footer class="documento-pie" id="previaPie"></footer>
+            </article>
+          </section>
+
+          <p id="infoActualizacion" class="config-meta solo-pantalla"></p>
+        </aside>
+
+      </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/configuracion.js"></script>
+</body>
+</html>

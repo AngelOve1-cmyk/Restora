@@ -11,6 +11,7 @@ const pedidosRoutes = require('./routes/pedidosRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const usuariosRoutes = require('./routes/usuariosRoutes');
 const reportesRoutes = require('./routes/reportesRoutes');
+const configuracionRoutes = require('./routes/configuracionRoutes');
 const { requiereSesion, soloAdministrador } = require('./middleware/autenticacion');
 const { cabecerasSeguridad, mismoOrigen } = require('./middleware/seguridad');
 
@@ -61,6 +62,7 @@ app.use('/api/pedidos', pedidosRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/usuarios', soloAdministrador, usuariosRoutes);
 app.use('/api/reportes', soloAdministrador, reportesRoutes);
+app.use('/api/configuracion', configuracionRoutes);
 
 // Ruta de la API inexistente: JSON en lugar de la página de error de Express
 app.use('/api', (req, res) => {

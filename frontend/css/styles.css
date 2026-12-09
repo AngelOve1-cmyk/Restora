@@ -2631,7 +2631,7 @@ body.cargando-reporte .panel-reporte {
   transition: opacity 0.15s;
 }
 
-/* ============ 14. USUARIOS Y MI CUENTA ============ */
+/* ============ 14. USUARIOS, MI CUENTA Y CONFIGURACIÓN ============ */
 
 .rol-insignia {
   margin-left: 0;
@@ -2724,6 +2724,123 @@ body.cargando-reporte .panel-reporte {
 .tarjeta-titulo p {
   color: var(--texto-3);
   font-size: 13px;
+}
+
+/* --- Configuración del restaurante --- */
+
+.config-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+  gap: 16px;
+  align-items: start;
+}
+
+.config-formulario {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Separación con gap (igual con los campos en una o en varias columnas) */
+.config-formulario .form-group {
+  margin-bottom: 0;
+}
+
+.config-formulario .form-row {
+  row-gap: 16px;
+}
+
+.config-formulario .form-row + .form-row {
+  margin-top: 16px;
+}
+
+.config-formulario .form-error {
+  margin-bottom: 0;
+}
+
+.form-row-3 {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.opcional {
+  font-weight: 400;
+  color: var(--texto-4);
+}
+
+/* Campo con unidad a la derecha (por ejemplo, %) */
+.campo-sufijo {
+  position: relative;
+}
+
+.campo-sufijo input {
+  padding-right: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.campo-sufijo span {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: var(--texto-3);
+  pointer-events: none;
+}
+
+.config-ayuda {
+  margin: 10px 0 14px;
+}
+
+/* Barra de acciones fija al final del formulario mientras se desplaza */
+.config-acciones {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra-2);
+}
+
+.config-estado {
+  font-size: 13px;
+  color: var(--texto-3);
+}
+
+.config-estado.con-cambios {
+  color: var(--aviso);
+  font-weight: 600;
+}
+
+.config-estado.con-cambios::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background-color: var(--acento);
+  vertical-align: middle;
+}
+
+.config-lateral {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.config-meta {
+  padding: 0 4px;
+  font-size: 12.5px;
+  color: var(--texto-3);
 }
 
 /* ============ 15. LOGIN ============ */
@@ -2912,8 +3029,13 @@ body.cargando-reporte .panel-reporte {
 
 @media (max-width: 1200px) {
   .dashboard-section,
-  .reportes-columnas {
+  .reportes-columnas,
+  .config-rejilla {
     grid-template-columns: 1fr;
+  }
+
+  .config-lateral {
+    position: static;
   }
 }
 
@@ -2999,6 +3121,11 @@ body.cargando-reporte .panel-reporte {
 @media (max-width: 640px) {
   body {
     font-size: 14px;
+  }
+
+  /* En el móvil la barra de acciones no tapa el formulario: va al final */
+  .config-acciones {
+    position: static;
   }
 
   .main-content {
