@@ -63,7 +63,7 @@ Si la base `restora` ya existía, hay que aplicarle las migraciones pendientes d
 
 Pruebas (usan la base `restora_test`, nunca `restora`):
 - `npm run test:preparar` y después `npm test`: pruebas unitarias y de integración.
-- `npm run test:e2e`: pruebas en el navegador (reservas y configuración). Requiere Chrome o Edge y el puerto 3000 libre.
+- `npm run test:e2e`: pruebas en el navegador (reservas, configuración y cocina). Requiere Chrome o Edge y el puerto 3000 libre.
 
 ## Documentación
 
@@ -96,3 +96,10 @@ Pruebas (usan la base `restora_test`, nunca `restora`):
   - estilos de impresión reutilizables (`print.css`).
 
   Requiere la migración 004, ya aplicada a `restora` el 09/12/2026. No se deben ejecutar versiones anteriores de la aplicación contra esa base.
+- Segunda etapa, Fase 1 (rama `feature/fase1-cocina`, sin migraciones nuevas):
+  - página **Cocina**: pedidos en curso por columnas, ordenados por antigüedad y actualizados solos cada 15 s; cada pedido avanza con un clic;
+  - comanda imprimible por pedido;
+  - historial de estados y autor en el detalle de cada pedido;
+  - las restricciones CHECK de MariaDB responden 400 en lugar de 500.
+
+  Ver [docs/modulo-cocina.md](docs/modulo-cocina.md).

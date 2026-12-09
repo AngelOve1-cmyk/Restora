@@ -32,7 +32,7 @@ MySQL Community Server 26.10.0
 ## Herramientas adicionales
 - Live Server (ya no se usa: el backend sirve la página en `http://localhost:3000`)
 - Chart.js 4 (dependencia npm del backend; el servidor la publica en `/vendor/chart.umd.min.js` porque la CSP no permite scripts de otros dominios)
-- Google Chrome o Microsoft Edge para las pruebas E2E (`npm run test:e2e`, sin interfaz, mediante el protocolo DevTools; sin dependencias adicionales). `npm run test:e2e:reservas` y `npm run test:e2e:configuracion` ejecutan cada una por separado
+- Google Chrome o Microsoft Edge para las pruebas E2E (`npm run test:e2e`, sin interfaz, mediante el protocolo DevTools; sin dependencias adicionales). `npm run test:e2e:reservas`, `npm run test:e2e:configuracion` y `npm run test:e2e:cocina` ejecutan cada una por separado
 
 ## Estado del entorno
 El entorno de desarrollo se encuentra configurado para iniciar el desarrollo de los módulos principales del sistema Restora.

@@ -97,6 +97,7 @@ Si se quita el `FOR UPDATE` de los productos, las pruebas de concurrencia sobre 
 |---|---|
 | `GET /configuracion` | Estados, transiciones y límites |
 | `GET /?estado=&fecha=&mesa_id=&q=` | `estado=activos` devuelve Pendiente, En preparación y Listo |
+| `GET /cocina` | Pedidos en curso para la pantalla de cocina, con sus líneas. Ver [modulo-cocina.md](modulo-cocina.md) |
 | `GET /:id` | Incluye `detalle`, `editable` y `transiciones_permitidas` |
 | `POST /` | `{ mesa_id?, cliente?, notas?, productos: [{ producto_id, cantidad }] }`. Requiere mesa o cliente. Un producto repetido suma sus cantidades |
 | `PUT /:id` | Mismo cuerpo. Solo si está Pendiente (si no, 409 `pedido_no_editable`) |
@@ -129,6 +130,9 @@ Las respuestas de pedidos incluyen `usuario_id`, `usuario` (nombre de quien lo r
 | `frontend/js/inventario.js`, `pedidos.js`, `dashboard.js` | Lógica de cada página |
 | `backend/tests/integracion/inventario.pedidos.api.test.js` | 17 pruebas de integración y concurrencia |
 | `backend/tests/integracion/historial.trazabilidad.test.js` | 15 pruebas: historial, atomicidad (ROLLBACK), concurrencia, `entregado_en` y autores |
+| `frontend/cocina.html`, `frontend/js/cocina.js` | Pantalla de cocina (Fase 1, ver [modulo-cocina.md](modulo-cocina.md)) |
+
+El detalle del pedido (`pedidos.html`) muestra quién lo registró, la fecha de entrega y el historial de estados. Los registros sin usuario aparecen como "Usuario no registrado".
 
 ## Limitaciones conocidas
 
