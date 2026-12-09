@@ -10,6 +10,7 @@ const inventarioRoutes = require('./routes/inventarioRoutes');
 const pedidosRoutes = require('./routes/pedidosRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const usuariosRoutes = require('./routes/usuariosRoutes');
+const reportesRoutes = require('./routes/reportesRoutes');
 const { requiereSesion, soloAdministrador } = require('./middleware/autenticacion');
 const { cabecerasSeguridad, mismoOrigen } = require('./middleware/seguridad');
 
@@ -40,6 +41,13 @@ app.get('/', (req, res) => {
 
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
+// Chart.js (dependencia npm) servido desde el mismo origen: la CSP no
+// permite scripts de otros dominios.
+const CHART_JS = path.join(path.dirname(require.resolve('chart.js')), 'chart.umd.min.js');
+app.get('/vendor/chart.umd.min.js', (req, res) => {
+  res.sendFile(CHART_JS, { maxAge: '7d' });
+});
+
 // Autenticación: login y logout son públicos; el resto exige sesión
 app.use('/api/auth', authRoutes);
 
@@ -52,6 +60,7 @@ app.use('/api/inventario', inventarioRoutes);
 app.use('/api/pedidos', pedidosRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/usuarios', soloAdministrador, usuariosRoutes);
+app.use('/api/reportes', soloAdministrador, reportesRoutes);
 
 // Ruta de la API inexistente: JSON en lugar de la página de error de Express
 app.use('/api', (req, res) => {
