@@ -275,7 +275,7 @@ El único `UPDATE` rellena `entregado_en` con el `actualizado_en` de los pedidos
 | Base | Estado |
 |---|---|
 | `restora_test` | Creada desde `restora.sql`. Además, ensayo completo (datos sintéticos, copia de los datos reales, esquema y reversión) |
-| `restora` (original) | **No aplicada.** Pendiente de autorización. Respaldo previo ya creado y verificado: `database/backups/restora_20261209_160754_pre_004.sql` |
+| `restora` (original) | **Aplicada el 09/12/2026.** Respaldo previo: `database/backups/restora_20261209_160754_pre_004.sql` (verificado restaurándolo: checksums idénticos). Después: datos originales intactos (huellas MD5 y checksums), ventas por día idénticas y esquema **idéntico** al de `restora.sql` (11 tablas). No deben ejecutarse versiones anteriores de la aplicación contra esta base |
 
 Procedimiento, comprobaciones y resultados del ensayo: [migracion-004.md](migracion-004.md).
 

@@ -82,7 +82,7 @@ Plan por fases aprobado. Cada fase se desarrolla en su propia rama y se revisa a
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| 0. Cimientos de datos | Historial de estados de pedidos, fecha fiable de entrega (`entregado_en`), autor de pedidos y movimientos, configuración del restaurante, `print.css`, corrección de la tarjeta de ventas | **Implementada** en la rama `feature/fase0-cimientos`. Migración 004 probada en `restora_test`; **pendiente de autorización para `restora`**. Ver [migracion-004.md](migracion-004.md) y [configuracion.md](configuracion.md) |
+| 0. Cimientos de datos | Historial de estados de pedidos, fecha fiable de entrega (`entregado_en`), autor de pedidos y movimientos, configuración del restaurante, `print.css`, corrección de la tarjeta de ventas | **Implementada** en la rama `feature/fase0-cimientos`. Migración 004 **aplicada a `restora` el 09/12/2026**. Ver [migracion-004.md](migracion-004.md) y [configuracion.md](configuracion.md) |
 | 1. Comandas para cocina | Pantalla de cocina, notas por línea, comanda imprimible | Pendiente |
 | 2. Clientes | Ficha, historial de reservas y pedidos, vínculo reserva → pedido | Pendiente |
 | 3. Facturación interna | Una factura por uno o varios pedidos de la misma cuenta de mesa, impuestos configurables, numeración, anulación, impresión | Pendiente |

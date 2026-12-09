@@ -3,7 +3,9 @@
 Archivo: `database/migraciones/004_cimientos_datos.sql`.
 Esquema resultante: `database/restora.sql` (ya incluye estos cambios).
 
-> **Estado:** probada en `restora_test`. **No se ha aplicado a `restora`.** Para aplicarla hace falta autorización expresa.
+> **Estado:** **aplicada a `restora` el 09/12/2026**, con autorización expresa y siguiendo este procedimiento. Resultados en "Aplicación en `restora`" al final del documento.
+>
+> Desde entonces **no** deben ejecutarse contra `restora` versiones anteriores de la aplicación: marcarían pedidos como Entregados sin `entregado_en` y la restricción `chk_pedidos_entregado` lo rechazaría.
 
 ## Qué cambia
 
@@ -135,4 +137,28 @@ ALTER TABLE pedidos DROP FOREIGN KEY fk_pedidos_usuario, DROP KEY idx_pedidos_us
 
 Después de cada ensayo, `restora_test` se volvió a crear con `npm run test:preparar`, que borra la copia de los datos reales.
 
-La base `restora` no se modificó: sus checksums al terminar son los mismos que al empezar.
+Durante el ensayo, la base `restora` no se modificó: sus checksums al terminar eran los mismos que al empezar.
+
+### Revisión de seguridad previa (09/12/2026, en `restora_test`)
+
+- **Doble ejecución:** la segunda falla en la primera sentencia (`ERROR 1060`) sin cambiar nada.
+- **Interrupción:** se simuló un corte después de cada uno de los pasos 1 a 6.
+  - Al relanzar el archivo, siempre se detiene sin cambios.
+  - Ejecutando a mano las sentencias restantes se obtiene el esquema completo, sin incoherencias.
+- **Reversión inmediata con datos:** los checksums de las 9 tablas quedan idénticos a los de `restora` original.
+
+## Aplicación en `restora` (09/12/2026)
+
+1. **Antes:**
+   - Sin backend en ejecución ni conexiones a `restora`.
+   - Checksums de las 9 tablas idénticos a los del respaldo verificado `restora_20261209_160754_pre_004.sql`.
+   - Comprobaciones previas: 0 filas, es decir, migración no aplicada.
+2. **Ejecución:** `mysql ... restora < database/migraciones/004_cimientos_datos.sql`, con código de salida 0.
+3. **Después:**
+   - Huellas MD5 de `pedidos` (3) y `movimientos_inventario` (14) y checksums de las otras 7 tablas: **idénticos**.
+   - Ventas por día idénticas (09/12/2026: 1 pedido, RD$75.00).
+   - Incoherencias de `entregado_en`, autores inventados e historial: **0**.
+   - Configuración: una fila (RESTORA, RD$, 0 %, 0 %, precios con impuestos incluidos).
+   - Pedidos: 1 Entregado con `entregado_en` fijada y 2 Cancelados sin ella.
+   - Esquema de las 11 tablas **idéntico** a `database/restora.sql`.
+4. **Arranque de la aplicación** de la rama `feature/fase0-cimientos` contra `restora`: páginas 200, API protegida 401 sin sesión y cabecera CSP presente.

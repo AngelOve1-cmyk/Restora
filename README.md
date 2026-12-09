@@ -95,4 +95,4 @@ Pruebas (usan la base `restora_test`, nunca `restora`):
   - página **Configuración** (datos del restaurante, moneda, ITBIS y servicio, al 0 % por defecto);
   - estilos de impresión reutilizables (`print.css`).
 
-  Requiere la migración 004, todavía no aplicada a `restora`.
+  Requiere la migración 004, ya aplicada a `restora` el 09/12/2026. No se deben ejecutar versiones anteriores de la aplicación contra esa base.
