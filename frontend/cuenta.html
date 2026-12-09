@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es" class="verificando-sesion">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restora | Mi cuenta</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>Restora</h2>
+        <span>Gestión de Restaurantes</span>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="mesas.html">Mesas</a>
+        <a href="reservas.html">Reservas</a>
+        <a href="pedidos.html">Pedidos</a>
+        <a href="inventario.html">Inventario</a>
+        <a href="usuarios.html" class="solo-admin">Usuarios</a>
+        <a href="cuenta.html" class="active">Mi cuenta</a>
+      </nav>
+
+      <div class="sesion-usuario">
+        <strong data-sesion="nombre"></strong>
+        <small data-sesion="rol"></small>
+      </div>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <h1>Mi cuenta</h1>
+          <p>Datos de su sesión y cambio de contraseña</p>
+        </div>
+      </header>
+
+      <div id="avisoCuenta" class="aviso hidden" role="status" aria-live="polite"></div>
+
+      <section class="form-card">
+        <h3>Datos de la cuenta</h3>
+        <dl class="detail-list">
+          <dt>Nombre</dt><dd data-sesion="nombre"></dd>
+          <dt>Correo</dt><dd id="correoCuenta"></dd>
+          <dt>Rol</dt><dd data-sesion="rol"></dd>
+          <dt>Sesión</dt><dd id="infoSesion"></dd>
+        </dl>
+      </section>
+
+      <section class="form-card" aria-labelledby="tituloCambioPassword">
+        <h3 id="tituloCambioPassword">Cambiar contraseña</h3>
+        <form id="formCambioPassword" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="passwordActual">Contraseña actual</label>
+              <input type="password" id="passwordActual" name="actual" maxlength="72" autocomplete="current-password">
+              <small class="field-error" data-error-de="actual"></small>
+            </div>
+            <div class="form-group">
+              <label for="passwordNuevaCuenta">Nueva contraseña</label>
+              <input type="password" id="passwordNuevaCuenta" name="nueva" maxlength="72" autocomplete="new-password">
+              <small class="field-hint">Mínimo 8 caracteres, con al menos una letra y un número.</small>
+              <small class="field-error" data-error-de="nueva"></small>
+            </div>
+            <div class="form-group">
+              <label for="passwordRepetida">Repita la nueva contraseña</label>
+              <input type="password" id="passwordRepetida" name="repetida" maxlength="72" autocomplete="new-password">
+              <small class="field-error" data-error-de="repetida"></small>
+            </div>
+          </div>
+          <p id="errorCambioPassword" class="form-error hidden" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" id="btnCambiarPassword" class="small-button">Cambiar contraseña</button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/cuenta.js"></script>
+</body>
+</html>

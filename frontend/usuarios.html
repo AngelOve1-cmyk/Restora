@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es" class="verificando-sesion">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restora | Usuarios</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-requiere-rol="Administrador">
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>Restora</h2>
+        <span>Gestión de Restaurantes</span>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="mesas.html">Mesas</a>
+        <a href="reservas.html">Reservas</a>
+        <a href="pedidos.html">Pedidos</a>
+        <a href="inventario.html">Inventario</a>
+        <a href="usuarios.html" class="active solo-admin">Usuarios</a>
+        <a href="cuenta.html">Mi cuenta</a>
+      </nav>
+
+      <div class="sesion-usuario">
+        <strong data-sesion="nombre"></strong>
+        <small data-sesion="rol"></small>
+      </div>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <h1>Usuarios</h1>
+          <p>Cuentas con acceso a RESTORA (solo administradores)</p>
+        </div>
+        <button type="button" id="btnNuevoUsuario" class="small-button">+ Nuevo usuario</button>
+      </header>
+
+      <div id="avisoUsuarios" class="aviso hidden" role="status" aria-live="polite"></div>
+
+      <!-- CREAR / EDITAR -->
+      <section id="formularioUsuario" class="form-card hidden" aria-labelledby="tituloFormUsuario">
+        <h3 id="tituloFormUsuario">Nuevo usuario</h3>
+        <form id="formUsuario" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="nombreUsuarioForm">Nombre</label>
+              <input type="text" id="nombreUsuarioForm" name="nombre" maxlength="100" autocomplete="off">
+              <small class="field-error" data-error-de="nombre"></small>
+            </div>
+            <div class="form-group">
+              <label for="emailUsuario">Correo electrónico</label>
+              <input type="email" id="emailUsuario" name="email" maxlength="150" autocomplete="off">
+              <small class="field-error" data-error-de="email"></small>
+            </div>
+            <div class="form-group">
+              <label for="rolUsuario">Rol</label>
+              <select id="rolUsuario" name="rol">
+                <option value="Empleado">Empleado</option>
+                <option value="Administrador">Administrador</option>
+              </select>
+              <small class="field-error" data-error-de="rol"></small>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="grupoPasswordUsuario">
+              <label for="passwordUsuario">Contraseña inicial</label>
+              <input type="password" id="passwordUsuario" name="password" maxlength="72" autocomplete="new-password">
+              <small class="field-hint">Mínimo 8 caracteres, con al menos una letra y un número.</small>
+              <small class="field-error" data-error-de="password"></small>
+            </div>
+            <div class="form-group hidden" id="grupoActivoUsuario">
+              <label class="filter-check"><input type="checkbox" id="activoUsuario" name="activo"> Cuenta activa (puede iniciar sesión)</label>
+              <small class="field-error" data-error-de="activo"></small>
+            </div>
+          </div>
+          <p id="errorFormUsuario" class="form-error hidden" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" id="btnGuardarUsuario" class="small-button">Guardar</button>
+            <button type="button" id="btnCancelarUsuario" class="secondary-button">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- RESTABLECER CONTRASEÑA -->
+      <section id="formularioPassword" class="form-card hidden" aria-labelledby="tituloFormPassword">
+        <h3 id="tituloFormPassword">Restablecer contraseña</h3>
+        <p class="field-hint">La persona deberá usar esta contraseña en su próximo inicio de sesión. Sus sesiones abiertas se cerrarán.</p>
+        <form id="formPassword" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="passwordNueva">Nueva contraseña</label>
+              <input type="password" id="passwordNueva" name="password" maxlength="72" autocomplete="new-password">
+              <small class="field-error" data-error-de="password"></small>
+            </div>
+            <div class="form-group">
+              <label for="passwordConfirmacion">Repita la contraseña</label>
+              <input type="password" id="passwordConfirmacion" name="confirmacion" maxlength="72" autocomplete="new-password">
+              <small class="field-error" data-error-de="confirmacion"></small>
+            </div>
+          </div>
+          <p id="errorFormPassword" class="form-error hidden" role="alert"></p>
+          <div class="form-actions">
+            <button type="submit" id="btnGuardarPassword" class="small-button">Cambiar contraseña</button>
+            <button type="button" id="btnCancelarPassword" class="secondary-button">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <p id="resumenUsuarios" class="list-summary"></p>
+
+      <section class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="tablaUsuarios">
+            <tr><td colspan="6">Cargando usuarios...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/usuarios.js"></script>
+</body>
+</html>

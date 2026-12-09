@@ -6,7 +6,7 @@
 
 const Restora = (() => {
 
-  const API = 'http://localhost:3000/api';
+  const API = '/api';
 
   async function pedir(ruta, opciones = {}) {
     let respuesta;

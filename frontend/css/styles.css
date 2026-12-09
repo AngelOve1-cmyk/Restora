@@ -1115,3 +1115,48 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* =========================
+   SESIÓN Y ROLES
+========================= */
+
+/* La página no se muestra hasta que el servidor confirma la sesión */
+html.verificando-sesion body {
+  visibility: hidden;
+}
+
+/* Elementos solo para Administrador (el servidor también lo exige).
+   Ocultos por defecto hasta conocer el rol. */
+body:not([data-rol="Administrador"]) .solo-admin {
+  display: none !important;
+}
+
+.sesion-usuario {
+  margin-top: auto;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.08);
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.sesion-usuario strong {
+  color: white;
+  font-size: 14px;
+}
+
+.sesion-usuario small {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+}
+
+.sesion-usuario:has(strong:empty) {
+  display: none;
+}
+
+.sesion-usuario + .logout {
+  margin-top: 0;
+}

@@ -11,7 +11,7 @@
 
 (() => {
 
-  const API_RESERVAS = 'http://localhost:3000/api/reservas';
+  const API_RESERVAS = '/api/reservas';
 
   const $ = (id) => document.getElementById(id);
 
@@ -318,7 +318,7 @@
     }
 
     if (reserva.eliminable) {
-      const btnEliminar = crear('button', { clase: 'delete-button', texto: 'Eliminar', atributos: { type: 'button' } });
+      const btnEliminar = crear('button', { clase: 'delete-button solo-admin', texto: 'Eliminar', atributos: { type: 'button' } });
       btnEliminar.addEventListener('click', () => eliminarReserva(reserva));
       acciones.appendChild(btnEliminar);
     }
@@ -803,7 +803,7 @@
     }
 
     if (reserva.eliminable) {
-      const btnEliminar = crear('button', { clase: 'delete-button', texto: 'Eliminar', atributos: { type: 'button' } });
+      const btnEliminar = crear('button', { clase: 'delete-button solo-admin', texto: 'Eliminar', atributos: { type: 'button' } });
       btnEliminar.addEventListener('click', () => eliminarReserva(reserva));
       acciones.push(btnEliminar);
     }

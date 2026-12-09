@@ -110,21 +110,46 @@ function crearTarjetaMesa(mesa) {
   // Acciones (mismos botones y atributos que antes)
   const acciones = nodo('div', 'table-actions');
 
-  const btnEditar = nodo('button', 'edit-button', 'Editar');
+  // Estado físico: cualquier usuario con sesión (PATCH /api/mesas/:id/estado)
+  const nuevoEstado = mesa.estado === 'Ocupada' ? 'Disponible' : 'Ocupada';
+  const btnEstado = nodo('button', 'small-button boton-compacto', mesa.estado === 'Ocupada' ? 'Marcar disponible' : 'Marcar ocupada');
+  btnEstado.type = 'button';
+  btnEstado.addEventListener('click', () => cambiarEstadoFisico(mesa, nuevoEstado, btnEstado));
+
+  // Editar y eliminar: solo Administrador (el servidor también lo exige)
+  const btnEditar = nodo('button', 'edit-button solo-admin', 'Editar');
   btnEditar.dataset.id = mesa.id;
   btnEditar.dataset.numero = mesa.numero;
   btnEditar.dataset.capacidad = mesa.capacidad;
   btnEditar.dataset.estado = mesa.estado;
 
-  const btnEliminar = nodo('button', 'delete-button', 'Eliminar');
+  const btnEliminar = nodo('button', 'delete-button solo-admin', 'Eliminar');
   btnEliminar.dataset.id = mesa.id;
   btnEliminar.dataset.numero = mesa.numero;
 
+  acciones.appendChild(btnEstado);
   acciones.appendChild(btnEditar);
   acciones.appendChild(btnEliminar);
   tarjeta.appendChild(acciones);
 
   return tarjeta;
+}
+
+async function cambiarEstadoFisico(mesa, estado, boton) {
+  boton.disabled = true;
+  try {
+    const respuesta = await fetch(`/api/mesas/${mesa.id}/estado`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ estado })
+    });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok) alert(datos.mensaje || 'No se pudo cambiar el estado de la mesa');
+    await cargarMesas();
+  } catch (error) {
+    alert('No se pudo conectar con el servidor');
+    boton.disabled = false;
+  }
 }
 
 
@@ -138,7 +163,7 @@ async function cargarMesas() {
   try {
 
     const respuesta = await fetch(
-      'http://localhost:3000/api/mesas'
+      '/api/mesas'
     );
 
     if (!respuesta.ok) {
@@ -267,7 +292,7 @@ if (formMesa) {
       try {
 
         let url =
-          'http://localhost:3000/api/mesas';
+          '/api/mesas';
 
         let metodo = 'POST';
 
@@ -275,7 +300,7 @@ if (formMesa) {
         if (mesaEditandoId !== null) {
 
           url =
-            `http://localhost:3000/api/mesas/${mesaEditandoId}`;
+            `/api/mesas/${mesaEditandoId}`;
 
           metodo = 'PUT';
 
@@ -450,7 +475,7 @@ function activarBotonesEliminar() {
 
             const respuesta =
               await fetch(
-                `http://localhost:3000/api/mesas/${id}`,
+                `/api/mesas/${id}`,
                 {
                   method: 'DELETE'
                 }

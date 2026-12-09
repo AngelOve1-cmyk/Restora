@@ -145,12 +145,12 @@
         p.agotado ? crear('span', { clase: 'tag tag-rojo', texto: 'Agotado' }) : p.bajo_stock ? crear('span', { clase: 'tag tag-ambar', texto: 'Bajo' }) : null
       ]);
       const acciones = crear('td', { clase: 'acciones-fila' }, [
-        boton('Movimiento', 'small-button boton-compacto', () => abrirMovimiento(p)),
+        boton('Movimiento', 'small-button boton-compacto solo-admin', () => abrirMovimiento(p)),
         boton('Historial', 'secondary-button boton-compacto', () => abrirHistorial(p)),
-        boton('Editar', 'edit-button', () => abrirEdicion(p)),
+        boton('Editar', 'edit-button solo-admin', () => abrirEdicion(p)),
         p.eliminable
-          ? boton('Eliminar', 'delete-button', () => eliminarProducto(p))
-          : boton(p.activo ? 'Desactivar' : 'Activar', 'delete-button', () => cambiarActivo(p),
+          ? boton('Eliminar', 'delete-button solo-admin', () => eliminarProducto(p))
+          : boton(p.activo ? 'Desactivar' : 'Activar', 'delete-button solo-admin', () => cambiarActivo(p),
               { title: 'Este producto aparece en pedidos: no se puede eliminar' })
       ]);
       el.tabla.append(crear('tr', { clase: p.activo ? '' : 'fila-inactiva' }, [

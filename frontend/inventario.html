@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="verificando-sesion">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -22,7 +22,14 @@
         <a href="reservas.html">Reservas</a>
         <a href="pedidos.html">Pedidos</a>
         <a href="inventario.html" class="active">Inventario</a>
+        <a href="usuarios.html" class="solo-admin">Usuarios</a>
+        <a href="cuenta.html">Mi cuenta</a>
       </nav>
+
+      <div class="sesion-usuario">
+        <strong data-sesion="nombre"></strong>
+        <small data-sesion="rol"></small>
+      </div>
 
       <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
     </aside>
@@ -35,9 +42,9 @@
           <p>Productos, existencias y movimientos</p>
         </div>
         <div class="topbar-actions">
-          <button type="button" id="btnVerCategorias" class="secondary-button">Categorías</button>
+          <button type="button" id="btnVerCategorias" class="secondary-button solo-admin">Categorías</button>
           <button type="button" id="btnVerHistorial" class="secondary-button">Historial</button>
-          <button type="button" id="btnNuevoProducto" class="small-button">+ Nuevo producto</button>
+          <button type="button" id="btnNuevoProducto" class="small-button solo-admin">+ Nuevo producto</button>
         </div>
       </header>
 

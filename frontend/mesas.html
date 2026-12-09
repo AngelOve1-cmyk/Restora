@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="verificando-sesion">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,7 +26,14 @@
         <a href="reservas.html">Reservas</a>
         <a href="pedidos.html">Pedidos</a>
         <a href="inventario.html">Inventario</a>
+        <a href="usuarios.html" class="solo-admin">Usuarios</a>
+        <a href="cuenta.html">Mi cuenta</a>
       </nav>
+
+      <div class="sesion-usuario">
+        <strong data-sesion="nombre"></strong>
+        <small data-sesion="rol"></small>
+      </div>
 
       <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
 
@@ -48,7 +55,7 @@
           </p>
         </div>
 
-        <button id="btnNuevaMesa" class="small-button">
+        <button id="btnNuevaMesa" class="small-button solo-admin">
           + Nueva mesa
         </button>
 
@@ -57,7 +64,7 @@
 
       <!-- FORMULARIO NUEVA MESA -->
 
-      <section id="formularioMesa" class="form-card hidden">
+      <section id="formularioMesa" class="form-card hidden solo-admin">
 
         <h3>Registrar nueva mesa</h3>
 
