@@ -132,6 +132,8 @@ Reglas de la administración de usuarios:
 | Resto de `/api/*` | Con sesión | Antes abiertos |
 | `GET /api/configuracion` | Con sesión | Configuración del restaurante (segunda etapa, Fase 0) |
 | `PUT /api/configuracion` | Administrador | Modifica la configuración; guarda quién la cambió |
+| `GET /api/facturas`, `GET /api/facturas/:id`, `GET /api/facturas/facturables`, `POST /api/facturas/vista-previa`, `POST /api/facturas` | Con sesión | Facturación interna: consultar, calcular y emitir (segunda etapa, Fase 3) |
+| `POST /api/facturas/:id/anular` | Administrador | Anula una factura con motivo; no borra nada |
 | `GET /api/pedidos/cocina` | Con sesión | Pedidos en curso para la pantalla de cocina (segunda etapa, Fase 1); sin datos económicos |
 
 ## Estructura de usuarios

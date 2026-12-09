@@ -21,6 +21,7 @@ Las pruebas comprueban con `SELECT DATABASE()` que están conectadas a `restora_
 | `database/migraciones/002_inventario_pedidos.sql` | Tablas de Inventario y Pedidos (solo `CREATE TABLE`). |
 | `database/migraciones/003_autenticacion.sql` | Columnas de `usuarios` (activo, último acceso), CHECK de rol y tabla `sesiones`. |
 | `database/migraciones/004_cimientos_datos.sql` | Autor y fecha de entrega en `pedidos`, historial `pedido_estados`, autor en `movimientos_inventario` y tabla `configuracion_restaurante`. Ver [migracion-004.md](migracion-004.md). |
+| `database/migraciones/005_facturacion.sql` | Facturación interna: tablas `secuencias`, `facturas`, `factura_detalle` y `factura_pedidos`. Ver [migracion-005.md](migracion-005.md). |
 | `database/usuarios.sql` | Vacío. La tabla `usuarios` está definida en `restora.sql`. |
 | `database/backups/` | Respaldos locales. **Ignorada por Git** (contiene datos y hashes de contraseñas). |
 
@@ -177,6 +178,17 @@ Una sola fila (`id = 1`, CHECK). Datos del restaurante e impuestos para los docu
 | actualizado_por | INT NULL FK → usuarios.id | Autor del último cambio (RESTRICT) |
 | actualizado_en | TIMESTAMP | |
 
+### secuencias, facturas, factura_detalle, factura_pedidos
+
+Facturación interna (migración 005). Detalle de columnas, restricciones y decisiones en [migracion-005.md](migracion-005.md); reglas en [modulo-facturacion.md](modulo-facturacion.md).
+
+| Tabla | Claves y restricciones principales |
+|---|---|
+| secuencias | PK `nombre`. Fila `('factura', siguiente)`: numeración sin huecos (bloqueo `FOR UPDATE` en la transacción de emisión) |
+| facturas | `numero` UNIQUE. Copia fija del emisor, cliente, mesa, porcentajes, moneda e importes. CHECK: `total = subtotal + itbis + servicio`, estado (`Emitida`/`Anulada`), método de pago y coherencia de la anulación |
+| factura_detalle | Copia fija de las líneas. CHECK: `subtotal = cantidad × precio_unitario`, cantidad > 0 |
+| factura_pedidos | PK `(factura_id, pedido_id)`. **UNIQUE `(pedido_id, vigente)`**: un pedido en una sola factura vigente (`vigente` = 1; NULL al anular) |
+
 ### Relaciones
 
 ```
@@ -193,6 +205,11 @@ usuarios   1 ──── N pedidos                 (pedidos.usuario_id, autor, 
 usuarios   1 ──── N pedido_estados          (autor de cada cambio, RESTRICT)
 usuarios   1 ──── N movimientos_inventario  (autor, RESTRICT)
 usuarios   1 ──── 1 configuracion_restaurante (actualizado_por, RESTRICT)
+facturas   1 ──── N factura_detalle         (RESTRICT)
+facturas   N ──── N pedidos                 (factura_pedidos; un pedido en una sola factura vigente)
+mesas      1 ──── N facturas                (SET NULL; la factura conserva mesa_numero)
+productos  1 ──── N factura_detalle         (SET NULL; la línea conserva descripción y precio)
+usuarios   1 ──── N facturas                (usuario_id emisor, anulada_por; RESTRICT)
 ```
 
 ## Configuración de la conexión
@@ -278,6 +295,17 @@ El único `UPDATE` rellena `entregado_en` con el `actualizado_en` de los pedidos
 | `restora` (original) | **Aplicada el 09/12/2026.** Respaldo previo: `database/backups/restora_20261209_160754_pre_004.sql` (verificado restaurándolo: checksums idénticos). Después: datos originales intactos (huellas MD5 y checksums), ventas por día idénticas y esquema **idéntico** al de `restora.sql` (11 tablas). No deben ejecutarse versiones anteriores de la aplicación contra esta base |
 
 Procedimiento, comprobaciones y resultados del ensayo: [migracion-004.md](migracion-004.md).
+
+## Migración 005 (facturación interna, segunda etapa)
+
+Aditiva: solo crea `secuencias`, `facturas`, `factura_detalle` y `factura_pedidos`, e inserta la fila `('factura', 1)`. No modifica datos existentes.
+
+| Base | Estado |
+|---|---|
+| `restora_test` | Creada desde `restora.sql`. Además, ensayo sobre una copia de los datos reales: datos intactos, esquema idéntico a `restora.sql` (15 tablas), segunda ejecución sin efecto, emisión con los datos reales y reversión |
+| `restora` (original) | **No aplicada.** Pendiente de autorización. La rama `feature/fase3-facturacion` la requiere |
+
+Procedimiento y resultados del ensayo: [migracion-005.md](migracion-005.md).
 
 ## Respaldos
 

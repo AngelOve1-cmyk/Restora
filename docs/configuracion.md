@@ -21,7 +21,7 @@ La tabla `configuracion_restaurante` tiene una sola fila (`id = 1`, garantizado 
 
 Sobre las decisiones fiscales:
 - **No se asumen porcentajes fiscales.** El ITBIS y el cargo por servicio empiezan en 0 % y los fija el Administrador.
-- Con "precios con impuestos incluidos" por defecto, los importes actuales no cambian aunque luego se configuren porcentajes. La forma de aplicar los impuestos se decidirá en la fase de Facturación.
+- Con "precios con impuestos incluidos" por defecto, los importes actuales no cambian aunque luego se configuren porcentajes. Cómo se aplican los impuestos en las facturas (Fase 3): ver [modulo-facturacion.md](modulo-facturacion.md#cálculo-de-importes).
 - Los documentos llevarán la leyenda fija **"Documento interno. No válido como comprobante fiscal."**. Emitir comprobantes fiscales (NCF / e-CF) exige requisitos legales que todavía no se han validado.
 - La moneda configurada se usará en los documentos imprimibles. Las pantallas actuales siguen mostrando los importes en RD$.
 

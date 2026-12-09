@@ -63,7 +63,7 @@ Si la base `restora` ya existía, hay que aplicarle las migraciones pendientes d
 
 Pruebas (usan la base `restora_test`, nunca `restora`):
 - `npm run test:preparar` y después `npm test`: pruebas unitarias y de integración.
-- `npm run test:e2e`: pruebas en el navegador (reservas, configuración y cocina). Requiere Chrome o Edge y el puerto 3000 libre.
+- `npm run test:e2e`: pruebas en el navegador (reservas, configuración, cocina y facturación). Requiere Chrome o Edge y el puerto 3000 libre.
 
 ## Documentación
 
@@ -103,3 +103,12 @@ Pruebas (usan la base `restora_test`, nunca `restora`):
   - las restricciones CHECK de MariaDB responden 400 en lugar de 500.
 
   Ver [docs/modulo-cocina.md](docs/modulo-cocina.md).
+- Segunda etapa, Fase 3 (rama `feature/fase3-facturacion`):
+  - página **Facturación**: facturas internas de uno o varios pedidos entregados de la misma mesa;
+  - ITBIS y servicio según la configuración;
+  - copia fija de líneas y precios;
+  - numeración F-000001 sin huecos;
+  - anulación con motivo (solo Administrador);
+  - impresión.
+
+  Requiere la migración 005, probada en `restora_test` y **todavía no aplicada a `restora`**: hasta aplicarla, contra `restora` debe usarse `feature/fase1-cocina`. Ver [docs/modulo-facturacion.md](docs/modulo-facturacion.md) y [docs/migracion-005.md](docs/migracion-005.md).
