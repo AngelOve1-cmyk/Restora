@@ -127,5 +127,5 @@ Si se quita el `FOR UPDATE` de los productos, las pruebas de concurrencia sobre 
 - **Al cancelar un pedido ya preparado se devuelven sus existencias**, aunque en la realidad parte del producto se haya consumido. Si hubo pérdida, se registra después una salida con motivo "merma".
 - El inventario cuenta **unidades enteras** del producto vendido. No hay recetas (descontar ingredientes por plato) ni unidades fraccionarias (kg, litros).
 - Crear un pedido para una mesa **no cambia** el estado físico de la mesa (Disponible u Ocupada); se sigue cambiando en Mesas.
-- Como el resto de la API, las rutas **no exigen autenticación en el servidor**: la sesión solo se comprueba en el navegador. Queda pendiente proteger la API con tokens.
+- (Resuelto en la etapa de seguridad) La API exige sesión, y los cambios en Inventario (productos, categorías, entradas y salidas) son solo para el rol Administrador. Ver [seguridad.md](seguridad.md).
 - El Dashboard muestra datos del día. Todavía no hay reportes por período ni de productos más vendidos.

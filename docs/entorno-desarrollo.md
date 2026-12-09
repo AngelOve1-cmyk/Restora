@@ -30,7 +30,7 @@ MySQL Community Server 26.10.0
 - Express.js
 
 ## Herramientas adicionales
-- Live Server
+- Live Server (ya no se usa: el backend sirve la página en `http://localhost:3000`)
 - Chart.js
 
 ## Estado del entorno

@@ -57,8 +57,8 @@ El sistema permitirá gestionar mesas, reservas, pedidos, inventario, usuarios y
 2. Crear la base: `CREATE DATABASE restora CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;` y cargar `database/restora.sql`.
 3. Copiar `backend/.env.example` como `backend/.env` y completar `DB_PASSWORD`.
 4. En `backend/`: `npm install` y luego `npm start`.
-5. Crear un usuario (si la base no tiene ninguno): `node scripts/crearUsuario.js "Nombre" correo@ejemplo.com clave`.
-6. Abrir `http://localhost:3000` en el navegador. El backend sirve también la página web (carpeta `frontend`), así que no hace falta Live Server. La API está en `http://localhost:3000/api`.
+5. Si la base no tiene usuarios, crear el primer administrador (no hay registro público): `node scripts/crearUsuario.js "Nombre" correo@ejemplo.com "Clave-segura-1" Administrador`.
+6. Abrir `http://localhost:3000` en el navegador e iniciar sesión. El backend sirve también la página web (carpeta `frontend`) desde el mismo origen que la API, que es necesario para la cookie de sesión. **No se usa Live Server.** Los demás usuarios se crean desde la página **Usuarios**.
 
 Si la base `restora` ya existía, hay que aplicarle las migraciones pendientes de `database/migraciones/` en orden (ver [Base de datos](docs/base-de-datos.md)).
 
@@ -71,10 +71,11 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - [Base de datos](docs/base-de-datos.md)
 - [Módulo de reservas](docs/modulo-reservas.md)
 - [Módulos de inventario y pedidos](docs/modulo-inventario-pedidos.md)
+- [Seguridad: autenticación, sesiones, roles y usuarios](docs/seguridad.md)
 
 ## Estado actual
 
-- Inicio de sesión con contraseñas cifradas (bcrypt).
+- Seguridad: sesiones en el servidor (cookie HttpOnly, caducidad, cierre real), API protegida, roles Administrador y Empleado, administración de usuarios y Mi cuenta.
 - Mesas: CRUD completo.
 - Reservas: completo y probado (disponibilidad por horario, sin solapamientos, estados).
 - Inventario: productos, categorías, entradas y salidas con historial, alertas de existencias bajas.

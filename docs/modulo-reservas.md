@@ -337,16 +337,16 @@ npm run test:e2e        # navegador; requiere Chrome o Edge y el puerto 3000 lib
 npm start               # http://localhost:3000
 ```
 
-El frontend se abre con Live Server desde `frontend/login.html`.
+La aplicación (página y API) se abre en `http://localhost:3000`; ya no se usa Live Server (ver [seguridad.md](seguridad.md)).
 
-Para probar la aplicación con la base de pruebas mientras `restora` no está migrada:
+Para probar la aplicación con la base de pruebas:
 
 ```bash
 DB_NAME=restora_test npm start            # bash
 $env:DB_NAME="restora_test"; npm start    # PowerShell
 ```
 
-En una base nueva se crea un usuario con `node scripts/crearUsuario.js "Nombre" correo@ejemplo.com clave`.
+En una base nueva se crea el primer administrador con `node scripts/crearUsuario.js "Nombre" correo@ejemplo.com "Clave-segura-1" Administrador`. Eliminar reservas es solo para el rol Administrador.
 
 ### Prueba manual sugerida
 

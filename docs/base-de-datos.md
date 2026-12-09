@@ -19,6 +19,7 @@ Las pruebas comprueban con `SELECT DATABASE()` que están conectadas a `restora_
 | `database/restora.sql` | Esquema **completo y actual** (sin datos). Sirve para crear una base desde cero. |
 | `database/migraciones/001_reservas_disponibilidad.sql` | Cambios para actualizar una base creada antes del módulo de reservas actual. |
 | `database/migraciones/002_inventario_pedidos.sql` | Tablas de Inventario y Pedidos (solo `CREATE TABLE`). |
+| `database/migraciones/003_autenticacion.sql` | Columnas de `usuarios` (activo, último acceso), CHECK de rol y tabla `sesiones`. |
 | `database/usuarios.sql` | Vacío. La tabla `usuarios` está definida en `restora.sql`. |
 | `database/backups/` | Respaldos locales. **Ignorada por Git** (contiene datos y hashes de contraseñas). |
 
@@ -32,8 +33,23 @@ Las pruebas comprueban con `SELECT DATABASE()` que están conectadas a `restora_
 | nombre | VARCHAR(100) | |
 | email | VARCHAR(150) UNIQUE | Se guarda en minúsculas |
 | password | VARCHAR(255) | Hash bcrypt |
-| rol | VARCHAR(30) | Por defecto `Administrador` |
-| creado_en | TIMESTAMP | |
+| rol | VARCHAR(30) | CHECK: `Administrador` o `Empleado` |
+| activo | TINYINT(1) | 0 = no puede iniciar sesión (las cuentas no se borran) |
+| ultimo_acceso | DATETIME NULL | Último inicio de sesión |
+| creado_en, actualizado_en | TIMESTAMP | |
+
+### sesiones
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | INT PK AUTO_INCREMENT | |
+| usuario_id | INT FK → usuarios.id | ON DELETE CASCADE |
+| token_hash | CHAR(64) UNIQUE | SHA-256 del token de la cookie (el token no se guarda) |
+| creado_en | DATETIME | Inicio de sesión (duración máxima) |
+| ultimo_uso | DATETIME | Última actividad (caducidad por inactividad) |
+| ip, agente | VARCHAR NULL | Origen de la sesión |
+
+Funcionamiento: [seguridad.md](seguridad.md).
 
 ### mesas
 
@@ -134,7 +150,7 @@ productos  1 ──── N pedido_detalle          (RESTRICT)
 categorias 1 ──── N productos               (productos.categoria_id, NULL = sin categoría, RESTRICT)
 productos  1 ──── N movimientos_inventario  (CASCADE)
 pedidos    1 ──── N movimientos_inventario  (movimientos.pedido_id, NULL si es manual, RESTRICT)
-usuarios                                    (sin relaciones por ahora)
+usuarios   1 ──── N sesiones                (CASCADE)
 ```
 
 ## Configuración de la conexión
@@ -193,6 +209,17 @@ Solo crea las 5 tablas nuevas (`CREATE TABLE IF NOT EXISTS`). No modifica ni bor
 |---|---|
 | `restora_test` | Creada desde `restora.sql`. |
 | `restora` (original) | **Aplicada el 08/12/2026.** Respaldo previo: `database/backups/restora_20261208_184101_pre_migracion_002.sql`, verificado restaurándolo en una base temporal (checksums idénticos). Se ensayó antes en esa copia. Después de aplicarla: esquema **idéntico** al de `restora.sql` (8 tablas) y checksums de `usuarios`, `mesas` y `reservas` sin cambios. No se insertaron productos ni pedidos. |
+
+## Migración 003 (autenticación y sesiones)
+
+Aditiva: añade a `usuarios` las columnas `activo` (por defecto 1), `ultimo_acceso` y `actualizado_en`, una restricción CHECK del rol (`Administrador`, `Empleado`) y crea la tabla `sesiones`. No borra ni modifica ningún valor existente.
+
+Verificación previa (debe devolver 0 filas): `SELECT id, rol FROM usuarios WHERE rol NOT IN ('Administrador', 'Empleado');`
+
+| Base | Estado |
+|---|---|
+| `restora_test` | Creada desde `restora.sql`. |
+| `restora` (original) | **Aplicada el 09/12/2026.** Respaldo previo: `database/backups/restora_20261209_055159_pre_migracion_003.sql`, verificado restaurándolo en una base temporal (checksums de las 8 tablas idénticos). Se ensayó antes en esa copia. Después: esquema **idéntico** al de `restora.sql` (9 tablas); las columnas originales de `usuarios` no cambiaron (comparadas con un hash MD5) y las demás tablas conservan sus checksums. La cuenta existente quedó activa y con rol Administrador. |
 
 ## Respaldos
 

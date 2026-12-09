@@ -18,6 +18,10 @@
 - Inicio de sesión.
 - Roles.
 - Permisos.
+- Estado (diciembre 2026): completo en la rama `feature/seguridad`. Sesiones
+  en el servidor, API protegida, roles Administrador y Empleado,
+  administración de usuarios. Migración 003 aplicada a `restora` el
+  09/12/2026. Ver [seguridad.md](seguridad.md).
 
 ## Etapa 4 - Mesas y reservas
 - Registrar mesas.
