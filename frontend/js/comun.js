@@ -1,6 +1,6 @@
 /* =========================================================
-   RESTORA - utilidades compartidas por Inventario, Pedidos
-   y Dashboard. Todo el contenido de usuario se inserta con
+   RESTORA - utilidades compartidas por todos los módulos.
+   Todo el contenido de usuario se inserta con
    textContent (nunca innerHTML) para evitar XSS.
 ========================================================= */
 
@@ -35,10 +35,26 @@ const Restora = (() => {
     return nodo;
   }
 
-  function boton(texto, clase, alHacerClic, atributos = {}) {
+  // icono (opcional): nombre de un icono de img/iconos.svg (ver ui.js)
+  function boton(texto, clase, alHacerClic, atributos = {}, icono = null) {
     const b = crear('button', { clase, texto, atributos: { type: 'button', ...atributos } });
+    if (icono && Restora.icono) b.prepend(Restora.icono(icono, 'icono-s'));
     b.addEventListener('click', alHacerClic);
     return b;
+  }
+
+  // Confirmación con la ventana de RESTORA (ui.js); confirm() solo si ui.js no está
+  function confirmar(opciones) {
+    if (Restora.ui) return Restora.ui.confirmar(opciones);
+    return Promise.resolve(window.confirm(typeof opciones === 'string' ? opciones : opciones.mensaje));
+  }
+
+  // Estado vacío o de carga dentro de un listado
+  function estadoLista(texto, { icono = 'info', cargando = false } = {}) {
+    const n = crear('div', { clase: cargando ? 'cargando' : 'estado-vacio' });
+    if (!cargando && Restora.icono) n.append(Restora.icono(icono));
+    n.append(crear('span', { texto }));
+    return n;
   }
 
   function claseEstado(estado) {
@@ -90,5 +106,5 @@ const Restora = (() => {
     while (nodo.firstChild) nodo.removeChild(nodo.firstChild);
   }
 
-  return { pedir, enviar, crear, boton, claseEstado, moneda, fechaHora, hora, hoy, crearAvisador, mostrarErroresCampos, vaciar };
+  return { pedir, enviar, crear, boton, confirmar, estadoLista, claseEstado, moneda, fechaHora, hora, hoy, crearAvisador, mostrarErroresCampos, vaciar };
 })();
