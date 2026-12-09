@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es" class="verificando-sesion">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Facturación · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
+
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <a href="cocina.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cocina"></use></svg><span>Cocina</span></a>
+        <a href="facturacion.html" class="active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-documento"></use></svg><span>Facturación</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <a href="configuracion.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-ajustes"></use></svg><span>Configuración</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
+      </nav>
+
+      <div class="sesion-usuario">
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
+      </div>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
+    </aside>
+
+    <main class="main-content">
+      <div class="contenedor">
+
+      <header class="topbar solo-pantalla">
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Operación</p>
+            <h1>Facturación</h1>
+            <p>Facturas internas de los pedidos entregados. No son comprobantes fiscales</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btnActualizarFacturacion" class="secondary-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-actualizar"></use></svg>Actualizar</button>
+        </div>
+      </header>
+
+      <div id="avisoFacturacion" class="aviso hidden" role="status" aria-live="polite"></div>
+
+      <div class="solo-pantalla">
+
+      <!-- PEDIDOS PENDIENTES DE FACTURAR -->
+      <section class="panel factura-panel" aria-labelledby="tituloPendientes">
+        <div class="panel-cabecera">
+          <div>
+            <h2 id="tituloPendientes">Pendientes de facturar</h2>
+            <p>Pedidos entregados sin factura. Seleccione uno o varios pedidos de la misma mesa</p>
+          </div>
+        </div>
+        <div id="listaFacturables" class="facturables" aria-live="polite">
+          <div class="cargando">Cargando pedidos...</div>
+        </div>
+        <div id="barraSeleccion" class="barra-seleccion hidden" role="region" aria-label="Pedidos seleccionados">
+          <p id="textoSeleccion"></p>
+          <div class="barra-seleccion-acciones">
+            <button type="button" id="btnLimpiarSeleccion" class="secondary-button">Quitar selección</button>
+            <button type="button" id="btnFacturarSeleccion" class="small-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-documento"></use></svg>Facturar selección</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- FACTURAS EMITIDAS -->
+      <section class="panel factura-panel" aria-labelledby="tituloFacturas">
+        <div class="panel-cabecera">
+          <div>
+            <h2 id="tituloFacturas">Facturas</h2>
+            <p>Las facturas no se borran: el Administrador puede anularlas indicando el motivo</p>
+          </div>
+        </div>
+
+        <div class="filters-bar filters-bar-plana" aria-label="Filtros de facturas">
+          <div class="form-group filter-search">
+            <label for="filtroTextoFactura">Buscar</label>
+            <div class="campo-icono"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-buscar"></use></svg><input type="search" id="filtroTextoFactura" placeholder="Número (F-000001) o cliente" maxlength="100"></div>
+          </div>
+          <div class="form-group">
+            <label for="filtroEstadoFactura">Estado</label>
+            <select id="filtroEstadoFactura">
+              <option value="">Todas</option>
+              <option value="Emitida">Emitidas</option>
+              <option value="Anulada">Anuladas</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="filtroDesdeFactura">Desde</label>
+            <input type="date" id="filtroDesdeFactura">
+          </div>
+          <div class="form-group">
+            <label for="filtroHastaFactura">Hasta</label>
+            <input type="date" id="filtroHastaFactura">
+          </div>
+          <button type="button" id="btnLimpiarFiltrosFactura" class="secondary-button">Limpiar</button>
+        </div>
+
+        <p id="resumenFacturas" class="list-summary"></p>
+        <div class="table-wrapper">
+          <table class="data-table tabla-facturas">
+            <thead>
+              <tr>
+                <th>Número</th><th>Fecha</th><th>Mesa / cliente</th><th>Pago</th><th class="numero">Total</th><th>Estado</th><th><span class="sr-only">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody id="listaFacturas">
+              <tr class="fila-vacia"><td colspan="7">Cargando facturas...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      </div>
+
+      <!-- MODAL: NUEVA FACTURA -->
+      <div id="modalNuevaFactura" class="modal modal-extra hidden" data-cancelar="btnCancelarFactura" aria-labelledby="tituloNuevaFactura">
+        <div class="modal-caja">
+          <div class="modal-cabecera">
+            <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-documento"></use></svg></div>
+            <div>
+              <h2 id="tituloNuevaFactura">Nueva factura</h2>
+              <p id="subtituloNuevaFactura">Revise los importes antes de emitir</p>
+            </div>
+            <button type="button" class="modal-cerrar" data-cerrar-modal aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+          </div>
+          <form id="formFactura" class="modal-formulario" novalidate>
+            <div class="modal-cuerpo">
+              <div id="previaFactura" class="previa-factura"></div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="clienteFactura">Cliente (opcional)</label>
+                  <input type="text" id="clienteFactura" name="cliente_nombre" maxlength="100" autocomplete="off" placeholder="Nombre que aparecerá en la factura">
+                  <small class="field-error" data-error-de="cliente_nombre"></small>
+                </div>
+                <div class="form-group">
+                  <label for="rncFactura">RNC o cédula del cliente (opcional)</label>
+                  <input type="text" id="rncFactura" name="cliente_rnc" maxlength="20" autocomplete="off" inputmode="numeric" placeholder="9 u 11 dígitos">
+                  <small class="field-error" data-error-de="cliente_rnc"></small>
+                </div>
+                <div class="form-group">
+                  <label for="metodoFactura">Método de pago</label>
+                  <select id="metodoFactura" name="metodo_pago" required>
+                    <option value="">Seleccione...</option>
+                  </select>
+                  <small class="field-error" data-error-de="metodo_pago"></small>
+                </div>
+              </div>
+              <small class="field-error" data-error-de="pedido_ids"></small>
+              <p id="errorFormFactura" class="form-error hidden" role="alert"></p>
+            </div>
+            <div class="modal-pie">
+              <p class="total-formulario">Total <strong id="totalNuevaFactura">—</strong></p>
+              <button type="button" id="btnCancelarFactura" class="secondary-button">Cancelar</button>
+              <button type="submit" id="btnEmitirFactura" class="small-button">Emitir factura</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: FACTURA -->
+      <div id="modalFactura" class="modal modal-ancho hidden" data-cancelar="btnCerrarFactura" aria-labelledby="tituloFactura">
+        <div class="modal-caja">
+          <div class="modal-cabecera">
+            <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-documento"></use></svg></div>
+            <div>
+              <h2 id="tituloFactura">Factura</h2>
+              <p id="subtituloFactura"></p>
+            </div>
+            <button type="button" id="btnCerrarFactura" class="modal-cerrar" aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+          </div>
+          <div id="contenidoFactura" class="modal-cuerpo"></div>
+          <div class="modal-pie acciones-detalle">
+            <button type="button" id="btnAnularFactura" class="delete-button solo-admin hidden"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg>Anular factura</button>
+            <button type="button" id="btnImprimirFactura" class="small-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-imprimir"></use></svg>Imprimir</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Factura que se imprime (la rellena js/facturacion.js) -->
+      <section id="areaImpresion" class="solo-impresion" aria-hidden="true"></section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/facturacion.js"></script>
+</body>
+</html>

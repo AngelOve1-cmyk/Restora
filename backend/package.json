@@ -8,10 +8,11 @@
     "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:preparar": "node scripts/prepararBaseTest.js",
-    "test:e2e": "node tests/e2e/reservas.e2e.js && node tests/e2e/configuracion.e2e.js && node tests/e2e/cocina.e2e.js",
+    "test:e2e": "node tests/e2e/reservas.e2e.js && node tests/e2e/configuracion.e2e.js && node tests/e2e/cocina.e2e.js && node tests/e2e/facturacion.e2e.js",
     "test:e2e:reservas": "node tests/e2e/reservas.e2e.js",
     "test:e2e:configuracion": "node tests/e2e/configuracion.e2e.js",
-    "test:e2e:cocina": "node tests/e2e/cocina.e2e.js"
+    "test:e2e:cocina": "node tests/e2e/cocina.e2e.js",
+    "test:e2e:facturacion": "node tests/e2e/facturacion.e2e.js"
   },
   "keywords": [],
   "author": "",

@@ -172,6 +172,7 @@
       ['Creado', fechaHora(p.creado_en)], ['Registrado por', p.usuario || 'No registrado'],
       ['Última actualización', fechaHora(p.actualizado_en)],
       ...(p.entregado_en ? [['Entregado', fechaHora(p.entregado_en)]] : []),
+      ...(p.estado === 'Entregado' ? [['Factura', p.factura ? p.factura.numero_formateado : 'Pendiente de facturar']] : []),
       ['Inventario', p.existencias_descontadas ? 'Existencias descontadas' : 'Sin descontar'], ['Notas', p.notas || '—']
     ];
     el.contenidoDetalle.append(crear('dl', { clase: 'bloque-detalle' }, datos.map(([k, v]) => {
@@ -202,6 +203,12 @@
     }
     if (p.transiciones_permitidas.length === 0) {
       el.accionesDetalle.append(crear('small', { clase: 'field-hint', texto: `Pedido ${p.estado.toLowerCase()}: estado final.` }));
+    }
+    // Facturación (Fase 3): un pedido entregado se factura o se consulta su factura
+    if (p.factura) {
+      el.accionesDetalle.append(enlaceBoton(`Ver factura ${p.factura.numero_formateado}`, `facturacion.html?factura=${p.factura.id}`, 'secondary-button', 'documento'));
+    } else if (p.estado === 'Entregado') {
+      el.accionesDetalle.append(enlaceBoton('Facturar', `facturacion.html?pedidos=${p.id}`, 'small-button', 'documento'));
     }
     el.seccionDetalle.classList.remove('hidden');
   }
@@ -235,6 +242,13 @@
         })
       ]);
     }));
+  }
+
+  // Enlace con aspecto de botón (navega a otra página)
+  function enlaceBoton(texto, href, clase, icono) {
+    const a = crear('a', { clase, texto, atributos: { href } });
+    a.prepend(Restora.icono(icono, 'icono-s'));
+    return a;
   }
 
   function cerrarDetalle() {

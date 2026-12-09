@@ -231,6 +231,82 @@
   overflow-wrap: anywhere;
 }
 
+/* Factura interna (js/facturacion.js) */
+.factura-documento {
+  position: relative;
+  overflow: hidden;
+}
+
+.factura-numero {
+  margin-bottom: 6px;
+  color: var(--texto) !important;
+  font-size: 18px !important;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.factura-documento .documento-meta p strong {
+  color: var(--texto);
+}
+
+.factura-cliente {
+  margin-top: 12px;
+}
+
+.factura-cliente p {
+  color: var(--texto-2);
+  font-size: 12px;
+}
+
+.factura-cliente .factura-cliente-nombre {
+  color: var(--texto);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.factura-nota-impuestos {
+  margin-top: 6px !important;
+  color: var(--texto-3);
+  font-size: 11.5px;
+  text-align: right;
+}
+
+.factura-anulacion {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--peligro-borde);
+  border-radius: var(--radio-s);
+  background-color: var(--peligro-suave);
+  color: #991b1b;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+/* Sello "ANULADA" en diagonal (no tapa el texto: va detrás y semitransparente) */
+.factura-sello {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  z-index: 0;
+  padding: 6px 28px;
+  border: 4px solid rgba(185, 28, 28, 0.35);
+  border-radius: 8px;
+  color: rgba(185, 28, 28, 0.35);
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-18deg);
+}
+
+.factura-documento > :not(.factura-sello) {
+  position: relative;
+  z-index: 1;
+}
+
 .solo-impresion {
   display: none !important;
 }
