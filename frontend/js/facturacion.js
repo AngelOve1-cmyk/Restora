@@ -393,7 +393,7 @@
     }
     for (const f of facturas) {
       el.lista.append(crear('tr', { clase: f.estado === 'Anulada' ? 'fila-anulada' : '', atributos: { 'data-factura': f.id } }, [
-        crear('td', {}, [crear('strong', { texto: f.numero_formateado })]),
+        crear('td', { clase: 'factura-celda-numero' }, [crear('strong', { texto: f.numero_formateado })]),
         crear('td', { texto: fechaHora(f.emitida_en) }),
         crear('td', { texto: [destino(f.mesa_numero), f.cliente_nombre].filter(Boolean).join(' · ') }),
         crear('td', { texto: f.metodo_pago }),

@@ -95,3 +95,15 @@ Decisiones ya tomadas:
 - El ITBIS y el cargo por servicio son configurables y empiezan en 0 %.
 - Por ahora no hay roles nuevos.
 - Los clientes antiguos solo se vincularán por teléfono después de una simulación autorizada.
+### Auditoría de cierre (09/12/2026, rama `feature/fase3-facturacion`)
+
+Revisión funcional, visual y técnica de los 11 módulos (Login, Dashboard, Mesas, Reservas, Pedidos, Cocina, Inventario, Reportes, Facturación, Usuarios y Configuración). Se recorrieron con los roles Administrador y Empleado, a 1366 px y a 390 px, sobre `restora_test` con datos de ejemplo.
+
+- **Sin hallazgos** en: errores de JavaScript, infracciones de la CSP, peticiones fallidas, enlaces rotos y desplazamiento horizontal. Las redirecciones del Empleado en Reportes, Usuarios y Configuración funcionan.
+- **Corregido** en Facturación:
+  - se usaba una clase `.sr-only` duplicada en lugar de la clase existente `.solo-lectores`;
+  - en móvil, el número de factura (F-000001) se partía en dos líneas.
+- **Resultado de las pruebas**: `npm test` 270/270 y `npm run test:e2e` 56/56 pasos (17 + 14 + 12 + 13).
+- **Limitaciones conocidas**, documentadas y fuera del alcance:
+  - el estado de las mesas no cambia solo con los pedidos;
+  - no hay facturación fiscal.
