@@ -18,6 +18,21 @@ function porcentaje(valor, nombre) {
   return { valor: r.valor / 100 };
 }
 
+/*
+  RNC opcional: 9 dígitos (empresa) u 11 (cédula), con o sin guiones.
+  Devuelve { valor } (solo dígitos, o null si está vacío) o { error }.
+  También lo usan las facturas (RNC del cliente).
+*/
+function validarRnc(valor, nombre = 'El RNC') {
+  const rnc = texto(valor, { nombre, max: 20 });
+  if (rnc.error) return rnc;
+  if (rnc.valor === null) return { valor: null };
+  if (!REGEX_RNC.test(rnc.valor) || ![9, 11].includes(soloDigitos(rnc.valor).length)) {
+    return { error: `${nombre} debe tener 9 u 11 dígitos (puede incluir guiones)` };
+  }
+  return { valor: soloDigitos(rnc.valor) };
+}
+
 function validarConfiguracion(body) {
   const errores = {};
   const datos = {};
@@ -31,12 +46,8 @@ function validarConfiguracion(body) {
   else datos.nombre = nombre.valor;
 
   // RNC opcional: 9 dígitos (empresa) u 11 (cédula). Se guarda solo con dígitos.
-  const rnc = texto(body.rnc, { nombre: 'El RNC', max: 20 });
-  if (rnc.error) errores.rnc = rnc.error;
-  else if (rnc.valor === null) datos.rnc = null;
-  else if (!REGEX_RNC.test(rnc.valor) || ![9, 11].includes(soloDigitos(rnc.valor).length)) {
-    errores.rnc = 'El RNC debe tener 9 u 11 dígitos (puede incluir guiones)';
-  } else datos.rnc = soloDigitos(rnc.valor);
+  const rnc = validarRnc(body.rnc);
+  if (rnc.error) errores.rnc = rnc.error; else datos.rnc = rnc.valor;
 
   const direccion = texto(body.direccion, { nombre: 'La dirección', max: LIMITES.direccion });
   if (direccion.error) errores.direccion = direccion.error; else datos.direccion = direccion.valor;
@@ -70,4 +81,4 @@ function validarConfiguracion(body) {
   return { errores, datos };
 }
 
-module.exports = { validarConfiguracion };
+module.exports = { validarConfiguracion, validarRnc };

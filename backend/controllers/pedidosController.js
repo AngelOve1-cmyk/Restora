@@ -25,6 +25,7 @@ const { registrarEstadoPedido, obtenerHistorialPedido } = require('../utils/hist
 const { esFechaValida, sumarDias } = require('../utils/tiempo');
 const { idValido, aDecimal, aCentavos } = require('../validators/comunes');
 const { validarPedido } = require('../validators/pedidosValidator');
+const { formatoNumero } = require('../config/facturacion');
 const {
   ESTADOS, ESTADOS_ACTIVOS, TRANSICIONES, ESTADO_DESCUENTA, ESTADO_CANCELADO, ESTADO_ENTREGADO, ESTADOS_EDITABLES,
   MAX_LINEAS, MAX_CANTIDAD_LINEA
@@ -70,8 +71,19 @@ async function buscarPedido(conexion, id) {
       subtotal: Number(d.subtotal),
       activo: Boolean(d.activo)
     })),
-    historial: await obtenerHistorialPedido(conexion, id)
+    historial: await obtenerHistorialPedido(conexion, id),
+    factura: await facturaVigente(conexion, id)
   };
+}
+
+// Factura vigente (Emitida) del pedido, o null. Ver controllers/facturasController.js
+async function facturaVigente(conexion, pedidoId) {
+  const [[f]] = await conexion.query(
+    `SELECT f.id, f.numero FROM factura_pedidos fp JOIN facturas f ON f.id = fp.factura_id
+      WHERE fp.pedido_id = ? AND fp.vigente = 1`,
+    [pedidoId]
+  );
+  return f ? { id: f.id, numero: f.numero, numero_formateado: formatoNumero(f.numero) } : null;
 }
 
 async function bloquearPedido(conexion, id) {

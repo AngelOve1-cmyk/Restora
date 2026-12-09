@@ -84,4 +84,4 @@ const actualizarConfiguracion = async (req, res) => {
   }
 };
 
-module.exports = { obtenerConfiguracion, actualizarConfiguracion };
+module.exports = { obtenerConfiguracion, actualizarConfiguracion, leerConfiguracion };
