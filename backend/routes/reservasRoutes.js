@@ -1,4 +1,5 @@
 const express = require('express');
+const { soloAdministrador } = require('../middleware/autenticacion');
 
 const router = express.Router();
 
@@ -25,6 +26,7 @@ router.get('/:id', obtenerReservaPorId);
 router.post('/', crearReserva);
 router.put('/:id', actualizarReserva);
 router.patch('/:id/estado', cambiarEstadoReserva);
-router.delete('/:id', eliminarReserva);
+// Eliminar una reserva (en lugar de cancelarla): Administrador
+router.delete('/:id', soloAdministrador, eliminarReserva);
 
 module.exports = router;

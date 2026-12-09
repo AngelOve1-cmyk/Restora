@@ -14,6 +14,17 @@ function validarEstadoMesa(estado) {
   return ESTADOS_MESA.includes(estado);
 }
 
+// Número de mesa (1-9999) y capacidad (1-50) como enteros positivos
+function errorNumeroCapacidad(numero, capacidad) {
+  const entero = (v, max) => {
+    const n = typeof v === 'string' && /^\d+$/.test(v.trim()) ? Number(v) : v;
+    return Number.isInteger(n) && n >= 1 && n <= max;
+  };
+  if (!entero(numero, 9999)) return 'El número de mesa debe ser un entero entre 1 y 9999';
+  if (!entero(capacidad, 50)) return 'La capacidad debe ser un entero entre 1 y 50';
+  return null;
+}
+
 
 /* =========================================
    OBTENER TODAS LAS MESAS
@@ -125,6 +136,11 @@ const crearMesa = async (req, res) => {
       });
     }
 
+    const errorDatos = errorNumeroCapacidad(numero, capacidad);
+    if (errorDatos) {
+      return res.status(400).json({ mensaje: errorDatos });
+    }
+
     if (!validarEstadoMesa(estado)) {
       return res.status(400).json({
         mensaje: `Estado de mesa no válido. Valores permitidos: ${ESTADOS_MESA.join(', ')}`
@@ -183,6 +199,11 @@ const actualizarMesa = async (req, res) => {
       return res.status(400).json({
         mensaje: 'Todos los campos son obligatorios'
       });
+    }
+
+    const errorDatos = errorNumeroCapacidad(numero, capacidad);
+    if (errorDatos) {
+      return res.status(400).json({ mensaje: errorDatos });
     }
 
     if (!validarEstadoMesa(estado)) {
@@ -283,6 +304,33 @@ const eliminarMesa = async (req, res) => {
 
 
 /* =========================================
+   CAMBIAR SOLO EL ESTADO FÍSICO (Disponible / Ocupada)
+   Lo usan también los empleados, que no pueden modificar
+   número ni capacidad.
+========================================= */
+
+const cambiarEstadoMesa = async (req, res) => {
+  try {
+    const { estado } = req.body || {};
+    if (!validarEstadoMesa(estado)) {
+      return res.status(400).json({
+        mensaje: `Estado de mesa no válido. Valores permitidos: ${ESTADOS_MESA.join(', ')}`
+      });
+    }
+    const [resultado] = await pool.query('UPDATE mesas SET estado = ? WHERE id = ?', [estado, req.params.id]);
+    if (resultado.affectedRows === 0) {
+      return res.status(404).json({ mensaje: 'Mesa no encontrada' });
+    }
+    const [[mesa]] = await pool.query('SELECT * FROM mesas WHERE id = ?', [req.params.id]);
+    res.json({ mensaje: `Mesa ${mesa.numero}: ${estado}`, mesa });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ mensaje: 'Error al cambiar el estado de la mesa' });
+  }
+};
+
+
+/* =========================================
    EXPORTAR FUNCIONES
 ========================================= */
 
@@ -291,5 +339,6 @@ module.exports = {
   obtenerMesaPorId,
   crearMesa,
   actualizarMesa,
+  cambiarEstadoMesa,
   eliminarMesa
 };

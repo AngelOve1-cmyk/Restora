@@ -3,7 +3,7 @@
 
   - Recrea la base restora_test y le carga mesas y un usuario.
   - Arranca el backend (puerto 3000, base restora_test).
-  - Sirve la carpeta frontend/ en el puerto 5501.
+  - La página la sirve el propio backend (mismo origen que la API).
   - Controla Chrome/Edge sin interfaz mediante el protocolo DevTools
     (WebSocket nativo de Node 22+; no requiere dependencias).
 
@@ -15,7 +15,6 @@ require('dotenv').config({ path: require('path').join(__dirname, '..', '..', '.e
 
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
-const http = require('http');
 const os = require('os');
 const path = require('path');
 const assert = require('node:assert/strict');
@@ -25,8 +24,9 @@ const { fechaLocal, horaLocal, sumarDias, aMinutos, deMinutos } = require('../..
 
 const RAIZ = path.join(__dirname, '..', '..', '..');
 const BACKEND = path.join(RAIZ, 'backend');
-const FRONTEND = path.join(RAIZ, 'frontend');
-const PUERTO_FRONT = 5501;
+// La página se sirve desde el propio backend (mismo origen que la API:
+// la cookie de sesión HttpOnly se envía automáticamente).
+const PUERTO_FRONT = 3000;
 const PUERTO_CDP = 9333;
 const API = 'http://localhost:3000/api';
 const CAPTURAS = process.env.E2E_CAPTURAS || path.join(os.tmpdir(), 'restora-e2e');
@@ -92,20 +92,6 @@ async function iniciarBackend() {
   }
   throw new Error('El backend no arrancó');
 }
-
-function iniciarFrontend() {
-  const tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
-  const servidor = http.createServer((req, res) => {
-    const ruta = path.normalize(path.join(FRONTEND, decodeURIComponent(req.url.split('?')[0])));
-    if (!ruta.startsWith(FRONTEND) || !fs.existsSync(ruta) || fs.statSync(ruta).isDirectory()) {
-      res.writeHead(404); return res.end();
-    }
-    res.writeHead(200, { 'Content-Type': `${tipos[path.extname(ruta)] || 'text/plain'}; charset=utf-8` });
-    fs.createReadStream(ruta).pipe(res);
-  });
-  return new Promise((r) => servidor.listen(PUERTO_FRONT, '127.0.0.1', () => r(servidor)));
-}
-
 
 /* ---------------- Cliente DevTools mínimo ---------------- */
 
@@ -211,9 +197,24 @@ const clicEnBoton = (contenedor, texto) => `(() => {
 
 const textoTarjetas = `[...document.querySelectorAll('#listaReservas .reservation-card')].map((c) => c.querySelector('h3').textContent)`;
 
+// La API exige sesión: se inicia una vez y se reutiliza la cookie
+let cookieApi = null;
+async function cookieDeApi() {
+  if (cookieApi) return cookieApi;
+  const r = await fetch(`${API}/auth/login`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: 'e2e@restora.test', password: 'clave-e2e' })
+  });
+  assert.equal(r.status, 200, 'login por API');
+  cookieApi = r.headers.get('set-cookie').split(';')[0];
+  return cookieApi;
+}
+
 async function crearPorApi(datos) {
   const r = await fetch(`${API}/reservas`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos)
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: await cookieDeApi() },
+    body: JSON.stringify(datos)
   });
   assert.equal(r.status, 201, `crear por API: ${JSON.stringify(await r.clone().json())}`);
   return (await r.json()).reserva;
@@ -491,7 +492,6 @@ async function escenario(nav, bd) {
 /* ---------------- Ejecución ---------------- */
 
 (async () => {
-  let servidorFront;
   let nav;
   let bd;
   let codigo = 0;
@@ -500,7 +500,6 @@ async function escenario(nav, bd) {
     console.log('Prueba E2E del módulo de reservas (base restora_test)\n');
     bd = await prepararBase();
     await iniciarBackend();
-    servidorFront = await iniciarFrontend();
     nav = await abrirNavegador();
 
     const capturas = await escenario(nav, bd);
@@ -520,7 +519,6 @@ async function escenario(nav, bd) {
       nav.cerrar();
     }
     if (bd) await bd.end();
-    if (servidorFront) servidorFront.close();
     for (const p of procesos) { try { p.kill(); } catch { /* terminado */ } }
     process.exit(codigo);
   }

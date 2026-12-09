@@ -21,10 +21,33 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nombre     VARCHAR(100) NOT NULL,
   email      VARCHAR(150) NOT NULL,
   password   VARCHAR(255) NOT NULL,              -- hash bcrypt
-  rol        VARCHAR(30)  NOT NULL DEFAULT 'Administrador',
+  rol        VARCHAR(30)  NOT NULL DEFAULT 'Administrador',  -- Administrador | Empleado
+  activo     TINYINT(1)   NOT NULL DEFAULT 1,                -- 0 = no puede iniciar sesión
+  ultimo_acceso DATETIME  NULL,
   creado_en  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY email (email)
+  UNIQUE KEY email (email),
+  CONSTRAINT chk_usuarios_rol CHECK (rol IN ('Administrador', 'Empleado'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ---------------------------------------------------------
+-- Sesiones del servidor (solo se guarda el hash SHA-256 del
+-- token; el token viaja en una cookie HttpOnly)
+-- ---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sesiones (
+  id           INT(11)      NOT NULL AUTO_INCREMENT,
+  usuario_id   INT(11)      NOT NULL,
+  token_hash   CHAR(64)     NOT NULL,
+  creado_en    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ultimo_uso   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ip           VARCHAR(45)  NULL,
+  agente       VARCHAR(255) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sesiones_token (token_hash),
+  KEY idx_sesiones_usuario (usuario_id),
+  CONSTRAINT fk_sesiones_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- ---------------------------------------------------------

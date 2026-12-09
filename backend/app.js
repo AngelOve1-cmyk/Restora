@@ -2,7 +2,6 @@ require('dotenv').config({ quiet: true });
 
 const path = require('path');
 const express = require('express');
-const cors = require('cors');
 
 const mesasRoutes = require('./routes/mesasRoutes');
 const reservasRoutes = require('./routes/reservasRoutes');
@@ -10,12 +9,24 @@ const authRoutes = require('./routes/authRoutes');
 const inventarioRoutes = require('./routes/inventarioRoutes');
 const pedidosRoutes = require('./routes/pedidosRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const usuariosRoutes = require('./routes/usuariosRoutes');
+const { requiereSesion, soloAdministrador } = require('./middleware/autenticacion');
+const { cabecerasSeguridad, mismoOrigen } = require('./middleware/seguridad');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-app.use(cors());
-app.use(express.json());
+/*
+  Seguridad (ver docs/seguridad.md):
+  - La API y la página se sirven desde el mismo origen. No se habilita
+    CORS: ningún otro sitio puede llamar a la API con la sesión.
+  - Cabeceras de seguridad en todas las respuestas.
+  - Las operaciones que modifican datos se rechazan si vienen de otro origen.
+*/
+app.disable('x-powered-by');
+app.use(cabecerasSeguridad);
+app.use('/api', mismoOrigen);
+app.use(express.json({ limit: '100kb' }));
 
 
 /*
@@ -29,12 +40,23 @@ app.get('/', (req, res) => {
 
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
+// Autenticación: login y logout son públicos; el resto exige sesión
+app.use('/api/auth', authRoutes);
+
+// A partir de aquí, toda la API exige una sesión válida
+app.use('/api', requiereSesion);
+
 app.use('/api/mesas', mesasRoutes);
 app.use('/api/reservas', reservasRoutes);
-app.use('/api/auth', authRoutes);
 app.use('/api/inventario', inventarioRoutes);
 app.use('/api/pedidos', pedidosRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/usuarios', soloAdministrador, usuariosRoutes);
+
+// Ruta de la API inexistente: JSON en lugar de la página de error de Express
+app.use('/api', (req, res) => {
+  res.status(404).json({ mensaje: 'Recurso no encontrado' });
+});
 
 
 /*
@@ -44,6 +66,9 @@ app.use('/api/dashboard', dashboardRoutes);
 app.use((error, req, res, next) => {
   if (error.type === 'entity.parse.failed') {
     return res.status(400).json({ mensaje: 'El cuerpo de la petición no es un JSON válido' });
+  }
+  if (error.type === 'entity.too.large') {
+    return res.status(413).json({ mensaje: 'La petición es demasiado grande' });
   }
 
   console.error(error);

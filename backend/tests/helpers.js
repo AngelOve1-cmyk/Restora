@@ -10,8 +10,10 @@ process.env.DB_NAME = 'restora_test';
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 
+const bcrypt = require('bcryptjs');
 const app = require('../app');
 const pool = require('../config/database');
+const limitadorLogin = require('../utils/limitadorLogin');
 const { fechaLocal, sumarDias } = require('../utils/tiempo');
 
 const BASE_PRUEBAS = 'restora_test';
@@ -36,8 +38,26 @@ async function detenerServidor() {
   await pool.end();
 }
 
-async function api(metodo, ruta, cuerpo) {
+/*
+  Usuarios de prueba para la API protegida. api() inicia sesión
+  automáticamente (por defecto como Administrador) y reutiliza la
+  cookie hasta que limpiarBase() vacía la base.
+    api(metodo, ruta, cuerpo)                         -> Administrador
+    api(metodo, ruta, cuerpo, { como: 'empleado' })   -> Empleado
+    api(metodo, ruta, cuerpo, { como: null })         -> sin sesión
+    api(metodo, ruta, cuerpo, { cookie: '...' })      -> cookie concreta
+*/
+const CLAVE_PRUEBAS = 'clave-pruebas-1';
+const HASH_PRUEBAS = bcrypt.hashSync(CLAVE_PRUEBAS, 4);
+const USUARIOS_PRUEBA = {
+  admin: { nombre: 'Admin Pruebas', email: 'admin.pruebas@restora.test', rol: 'Administrador' },
+  empleado: { nombre: 'Empleado Pruebas', email: 'empleado.pruebas@restora.test', rol: 'Empleado' }
+};
+let cookies = {};
+
+async function peticion(metodo, ruta, cuerpo, cookie) {
   const opciones = { method: metodo, headers: {} };
+  if (cookie) opciones.headers.Cookie = cookie;
   if (cuerpo !== undefined) {
     opciones.headers['Content-Type'] = 'application/json';
     opciones.body = typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo);
@@ -46,7 +66,33 @@ async function api(metodo, ruta, cuerpo) {
   const texto = await respuesta.text();
   let body;
   try { body = JSON.parse(texto); } catch { body = texto; }
-  return { status: respuesta.status, body };
+  return { status: respuesta.status, body, headers: respuesta.headers };
+}
+
+// Inicia sesión y devuelve la cookie "restora_sesion=..." (o null)
+async function iniciarSesion(email, password) {
+  const r = await peticion('POST', '/api/auth/login', { email, password });
+  const cabecera = r.headers.get('set-cookie');
+  return { ...r, cookie: cabecera ? cabecera.split(';')[0] : null };
+}
+
+async function cookiePara(clave) {
+  if (cookies[clave]) return cookies[clave];
+  const u = USUARIOS_PRUEBA[clave];
+  if (!u) throw new Error(`Usuario de prueba desconocido: ${clave}`);
+  await pool.query(
+    'INSERT IGNORE INTO usuarios (nombre, email, password, rol) VALUES (?, ?, ?, ?)',
+    [u.nombre, u.email, HASH_PRUEBAS, u.rol]
+  );
+  const { cookie, status } = await iniciarSesion(u.email, CLAVE_PRUEBAS);
+  if (!cookie) throw new Error(`No se pudo iniciar sesión como ${clave} (${status})`);
+  cookies[clave] = cookie;
+  return cookie;
+}
+
+async function api(metodo, ruta, cuerpo, { como = 'admin', cookie } = {}) {
+  const valorCookie = cookie !== undefined ? cookie : (como ? await cookiePara(como) : null);
+  return peticion(metodo, ruta, cuerpo, valorCookie);
 }
 
 // Vacía las tablas de restora_test (y SOLO de restora_test)
@@ -63,12 +109,15 @@ async function limpiarBase() {
     await conexion.query('TRUNCATE TABLE productos');
     await conexion.query('TRUNCATE TABLE categorias');
     await conexion.query('TRUNCATE TABLE reservas');
+    await conexion.query('TRUNCATE TABLE sesiones');
     await conexion.query('TRUNCATE TABLE mesas');
     await conexion.query('TRUNCATE TABLE usuarios');
     await conexion.query('SET FOREIGN_KEY_CHECKS = 1');
   } finally {
     conexion.release();
   }
+  cookies = {};
+  limitadorLogin.reiniciar();
 }
 
 /*
@@ -129,6 +178,10 @@ module.exports = {
   iniciarServidor,
   detenerServidor,
   api,
+  iniciarSesion,
+  urlServidor: () => urlBase,
+  CLAVE_PRUEBAS,
+  USUARIOS_PRUEBA,
   limpiarBase,
   crearMesas,
   hoy,
