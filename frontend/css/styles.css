@@ -5,6 +5,7 @@
    3. Layout          8. Tarjetas y tablas    13. Reportes
    4. Botones         9. Mesas                14. Usuarios y cuenta
    5. Formularios    10. Reservas             15. Login · 16. Responsive
+   Documentos imprimibles (facturas, comandas): css/print.css
 ========================================================= */
 
 /* ============ 1. TOKENS ============ */
@@ -1219,6 +1220,8 @@ body.modal-abierto {
   flex-direction: column;
   gap: 4px;
   padding: 18px 20px;
+  /* El tamaño de la cifra depende del ancho de la propia tarjeta */
+  container-type: inline-size;
   background-color: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: var(--radio);
@@ -1265,10 +1268,14 @@ body.modal-abierto {
 
 .stat-card h2 {
   margin-top: 6px;
-  font-size: 28px;
+  /* 28px en tarjetas anchas; en las estrechas se reduce para que un
+     importe como "RD$999,999.99" quepa completo. Si aun así no cupiera,
+     se parte la línea en lugar de recortarse. */
+  font-size: clamp(16px, 13.5cqi, 28px);
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
   color: var(--texto);
 }
 
@@ -3024,7 +3031,7 @@ body.cargando-reporte .panel-reporte {
   }
 
   .stat-card h2 {
-    font-size: 22px;
+    font-size: clamp(16px, 13.5cqi, 22px);
   }
 
   .stat-icono {

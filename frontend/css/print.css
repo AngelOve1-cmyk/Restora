@@ -1,0 +1,298 @@
+/* =========================================================
+   RESTORA — DOCUMENTOS IMPRIMIBLES
+   Estilos reutilizables para las facturas internas y las comandas
+   de cocina (próximas fases) y su vista previa en pantalla.
+   Usa los tokens de css/styles.css, que debe cargarse antes.
+
+   Uso en una página:
+     <link rel="stylesheet" href="css/styles.css">
+     <link rel="stylesheet" href="css/print.css">
+
+   Componentes:
+     .documento               hoja (factura interna, A4/carta)
+     .documento-ticket        variante estrecha para impresora de
+                              tickets de 80 mm (comandas)
+     .documento-cabecera      emisor a la izquierda, datos a la derecha
+     .documento-emisor        nombre, RNC, dirección y teléfono
+     .documento-meta          número, fecha, mesa...
+     .documento-titulo        rótulo ("Factura interna", "Comanda")
+     .documento-tabla         líneas (usar .num en columnas numéricas)
+     .documento-totales       subtotal, impuestos y total (.documento-total)
+     .documento-nota          texto secundario
+     .documento-aviso         leyenda obligatoria ("Documento interno...")
+     .documento-pie           texto al pie de la configuración
+   Utilidades de impresión:
+     .solo-pantalla           visible en pantalla, oculto al imprimir
+     .solo-impresion          oculto en pantalla, visible al imprimir
+
+   Respeta la CSP: sin estilos ni scripts en línea. Para imprimir se
+   usa window.print() desde un archivo .js.
+========================================================= */
+
+/* ---------- Documento (pantalla e impresión) ---------- */
+
+.documento {
+  max-width: 720px;
+  padding: 24px;
+  background-color: #ffffff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-s);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Especificidad mínima: las clases de abajo pueden fijar sus propios márgenes */
+:where(.documento) p {
+  margin: 0;
+}
+
+.documento-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding-bottom: 14px;
+  border-bottom: 2px solid var(--marca-700);
+}
+
+.documento-emisor {
+  min-width: 0;
+}
+
+.documento-emisor h2 {
+  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.documento-emisor p,
+.documento-meta p {
+  color: var(--texto-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.documento-meta {
+  max-width: 260px;
+  text-align: right;
+}
+
+.documento-titulo {
+  margin-bottom: 4px;
+  color: var(--marca-700);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.documento-tabla {
+  width: 100%;
+  margin: 14px 0;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.documento-tabla th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--borde-fuerte);
+  color: var(--texto-3);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.documento-tabla td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--borde);
+  vertical-align: top;
+}
+
+.documento .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.documento-totales {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 16px;
+  width: min(100%, 280px);
+  margin: 10px 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.documento-totales dt {
+  color: var(--texto-2);
+}
+
+.documento-totales dd {
+  margin: 0;
+  text-align: right;
+}
+
+.documento-totales .documento-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--texto);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.documento-nota {
+  margin: 16px 0;
+  padding: 18px 12px;
+  border: 1px dashed var(--borde-fuerte);
+  border-radius: var(--radio-s);
+  color: var(--texto-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+.documento-aviso {
+  margin-top: 14px;
+  color: var(--texto-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.documento-pie {
+  margin-top: 6px;
+  color: var(--texto-3);
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Comanda en impresora de tickets (80 mm, área útil ~72 mm) */
+.documento-ticket {
+  max-width: 80mm;
+  padding: 4mm;
+  font-size: 12px;
+}
+
+.documento-ticket .documento-cabecera {
+  flex-direction: column;
+  align-items: center;
+  border-bottom: 1px dashed var(--texto);
+  text-align: center;
+}
+
+.documento-ticket .documento-meta {
+  max-width: none;
+  text-align: center;
+}
+
+.documento-ticket .documento-tabla td,
+.documento-ticket .documento-tabla th {
+  padding: 4px 2px;
+}
+
+.solo-impresion {
+  display: none !important;
+}
+
+/* ---------- Impresión ---------- */
+
+@page {
+  margin: 14mm 12mm;
+}
+
+/* Página con nombre para los tickets: Chrome y Edge la aplican a cada .documento-ticket */
+@page ticket {
+  size: 80mm auto;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    font-size: 12px;
+  }
+
+  /* Estructura de la aplicación que no debe salir en papel */
+  .sidebar,
+  .capa-lateral,
+  .barra-carga,
+  .topbar,
+  .aviso,
+  .modal,
+  .boton-menu,
+  .solo-pantalla {
+    display: none !important;
+  }
+
+  .solo-impresion {
+    display: block !important;
+  }
+
+  .dashboard-layout,
+  .main-content,
+  .contenedor {
+    display: block !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  /* Contenedores con aspecto de tarjeta: sin marco en el papel */
+  .tarjeta,
+  .panel {
+    padding: 0 !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  .config-rejilla,
+  .config-lateral {
+    display: block !important;
+    position: static !important;
+  }
+
+  .documento {
+    max-width: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .documento-ticket {
+    page: ticket;
+    width: 72mm;
+    margin: 0 auto;
+    padding: 4mm 0;
+  }
+
+  /* Conservar la línea de color del encabezado al imprimir */
+  .documento,
+  .documento * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .documento-tabla tr,
+  .documento-totales,
+  .documento-aviso,
+  .documento-pie {
+    break-inside: avoid;
+  }
+
+  .documento-tabla thead {
+    display: table-header-group;
+  }
+
+  .documento-nota {
+    border-color: #9ca3af;
+  }
+}
