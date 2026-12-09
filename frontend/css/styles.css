@@ -1160,3 +1160,205 @@ body:not([data-rol="Administrador"]) .solo-admin {
 .sesion-usuario + .logout {
   margin-top: 0;
 }
+
+
+/* =========================
+   REPORTES
+========================= */
+
+.filtros-reportes {
+  margin-bottom: 20px;
+}
+
+.selector-periodo {
+  display: inline-flex;
+  background-color: #f3f4f6;
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+  align-self: flex-end;
+}
+
+.selector-periodo button {
+  width: auto;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
+  color: #374151;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.selector-periodo button:hover {
+  background-color: #e5e7eb;
+}
+
+.selector-periodo button.activo {
+  background-color: white;
+  color: #173f4d;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.selector-periodo button:focus-visible,
+.navegar-periodo button:focus-visible {
+  outline: 2px solid #0f7ea6;
+  outline-offset: 2px;
+}
+
+.selector-compacto button {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.navegar-periodo {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.navegar-periodo button {
+  font-size: 18px;
+  line-height: 1;
+  padding: 8px 12px;
+}
+
+.rango-reporte {
+  flex-basis: 100%;
+  color: #6b7280;
+  font-size: 14px;
+  margin: 0;
+}
+
+.rango-reporte:first-letter {
+  text-transform: uppercase;
+}
+
+.stats-reportes {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.stats-reportes .stat-card h2 {
+  font-size: clamp(22px, 2.1vw, 28px);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-reporte .data-table {
+  min-width: 860px;
+}
+
+.panel-reporte .data-table td strong {
+  white-space: nowrap;
+}
+
+.panel-reporte .data-table .numero {
+  white-space: nowrap;
+}
+
+.var-sube {
+  color: #15803d;
+}
+
+.var-baja {
+  color: #b91c1c;
+}
+
+.panel-reporte {
+  margin-bottom: 20px;
+  min-height: 0;
+}
+
+.panel-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.panel-cabecera h3 {
+  margin-bottom: 4px;
+}
+
+.form-group-compacto {
+  margin-bottom: 0;
+}
+
+.form-group-compacto select {
+  padding: 8px;
+}
+
+.reportes-columnas {
+  grid-template-columns: 1fr 1fr;
+}
+
+.reportes-columnas .panel-reporte {
+  margin-bottom: 0;
+}
+
+.reportes-columnas + .panel-reporte {
+  margin-top: 20px;
+}
+
+.grafico {
+  position: relative;
+  height: 240px;
+}
+
+.grafico-alto {
+  height: 300px;
+}
+
+.ver-tabla {
+  margin-top: 14px;
+}
+
+.ver-tabla summary {
+  cursor: pointer;
+  color: #0f7ea6;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ver-tabla .table-wrapper {
+  margin-top: 10px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.lista-estados {
+  margin-top: 10px;
+}
+
+.data-table .numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+body.cargando-reporte .stats-reportes,
+body.cargando-reporte .panel-reporte {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+@media (max-width: 1100px) {
+  .reportes-columnas {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* .hidden pierde frente a reglas de display declaradas después
+   (.small-button, .field-hint): dentro de Reportes se refuerza */
+.filtros-reportes .hidden,
+.panel-reporte .hidden {
+  display: none;
+}
+
+/* Los gráficos (canvas) no deben ensanchar las columnas */
+.main-content,
+.reportes-columnas > .panel {
+  min-width: 0;
+}

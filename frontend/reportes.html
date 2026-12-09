@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es" class="verificando-sesion">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Restora | Reportes</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-requiere-rol="Administrador">
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <h2>Restora</h2>
+        <span>Gestión de Restaurantes</span>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="mesas.html">Mesas</a>
+        <a href="reservas.html">Reservas</a>
+        <a href="pedidos.html">Pedidos</a>
+        <a href="inventario.html">Inventario</a>
+        <a href="reportes.html" class="solo-admin active">Reportes</a>
+        <a href="usuarios.html" class="solo-admin">Usuarios</a>
+        <a href="cuenta.html">Mi cuenta</a>
+      </nav>
+
+      <div class="sesion-usuario">
+        <strong data-sesion="nombre"></strong>
+        <small data-sesion="rol"></small>
+      </div>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+    </aside>
+
+    <main class="main-content">
+
+      <header class="topbar">
+        <div>
+          <h1>Reportes</h1>
+          <p>Ventas = pedidos entregados en el período. Los pedidos cancelados o en curso no se cuentan.</p>
+        </div>
+        <span class="user-badge" data-sesion="nombre"></span>
+      </header>
+
+      <!-- FILTROS DE PERÍODO -->
+      <form id="formPeriodo" class="filters-bar filtros-reportes" novalidate aria-label="Período del reporte">
+        <div class="selector-periodo" role="group" aria-label="Período">
+          <button type="button" class="periodo-opcion" data-periodo="dia">Día</button>
+          <button type="button" class="periodo-opcion" data-periodo="semana">Semana</button>
+          <button type="button" class="periodo-opcion" data-periodo="mes">Mes</button>
+          <button type="button" class="periodo-opcion" data-periodo="personalizado">Personalizado</button>
+        </div>
+
+        <div class="form-group" id="grupoReferencia">
+          <label for="fechaReferencia">Fecha</label>
+          <div class="navegar-periodo">
+            <button type="button" id="btnPeriodoAnterior" class="boton-compacto secondary-button" aria-label="Período anterior">&#8249;</button>
+            <input type="date" id="fechaReferencia" name="fecha" required>
+            <button type="button" id="btnPeriodoSiguiente" class="boton-compacto secondary-button" aria-label="Período siguiente">&#8250;</button>
+          </div>
+        </div>
+
+        <div class="form-group hidden" id="grupoDesde">
+          <label for="fechaDesde">Desde</label>
+          <input type="date" id="fechaDesde" name="desde">
+          <small class="field-error" data-error-de="desde"></small>
+        </div>
+        <div class="form-group hidden" id="grupoHasta">
+          <label for="fechaHasta">Hasta</label>
+          <input type="date" id="fechaHasta" name="hasta">
+          <small class="field-error" data-error-de="hasta"></small>
+        </div>
+        <button type="submit" id="btnAplicarRango" class="small-button hidden">Aplicar</button>
+
+        <p id="textoRango" class="rango-reporte" aria-live="polite"></p>
+      </form>
+
+      <div id="avisoReportes" class="aviso aviso-error hidden" role="alert"></div>
+
+      <!-- RESUMEN -->
+      <section class="stats-grid stats-reportes" aria-label="Resumen de ventas">
+        <div class="stat-card">
+          <span>Ingresos</span>
+          <h2 id="kpiIngresos">–</h2>
+          <small id="kpiIngresosVar" class="stat-detalle"></small>
+        </div>
+        <div class="stat-card">
+          <span>Pedidos entregados</span>
+          <h2 id="kpiPedidos">–</h2>
+          <small id="kpiPedidosVar" class="stat-detalle"></small>
+        </div>
+        <div class="stat-card">
+          <span>Ticket promedio</span>
+          <h2 id="kpiTicket">–</h2>
+          <small id="kpiTicketVar" class="stat-detalle"></small>
+        </div>
+        <div class="stat-card">
+          <span>Unidades vendidas</span>
+          <h2 id="kpiUnidades">–</h2>
+          <small id="kpiCancelados" class="stat-detalle"></small>
+        </div>
+      </section>
+
+      <!-- EVOLUCIÓN -->
+      <section class="panel panel-reporte">
+        <div class="panel-cabecera">
+          <div>
+            <h3>Evolución de las ventas</h3>
+            <p id="subtituloEvolucion" class="field-hint"></p>
+          </div>
+          <div class="selector-periodo selector-compacto" role="group" aria-label="Medida">
+            <button type="button" class="medida-opcion activo" data-medida="ingresos" aria-pressed="true">Ingresos</button>
+            <button type="button" class="medida-opcion" data-medida="pedidos" aria-pressed="false">Pedidos</button>
+          </div>
+        </div>
+        <div class="grafico grafico-alto"><canvas id="graficoEvolucion" role="img" aria-label="Evolución de las ventas del período comparada con el período anterior"></canvas></div>
+        <details class="ver-tabla">
+          <summary>Ver datos en tabla</summary>
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr><th id="columnaIntervalo">Intervalo</th><th>Pedidos</th><th>Ingresos</th><th>Período anterior</th></tr>
+              </thead>
+              <tbody id="tablaEvolucion"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+
+      <section class="dashboard-section reportes-columnas">
+
+        <!-- PRODUCTOS MÁS VENDIDOS -->
+        <div class="panel panel-reporte">
+          <div class="panel-cabecera">
+            <div>
+              <h3>Productos más vendidos</h3>
+              <p id="subtituloProductos" class="field-hint"></p>
+            </div>
+            <div class="form-group form-group-compacto">
+              <label for="ordenProductos">Ordenar por</label>
+              <select id="ordenProductos">
+                <option value="cantidad">Cantidad vendida</option>
+                <option value="ingresos">Ingresos</option>
+              </select>
+            </div>
+          </div>
+          <div class="grafico" id="contenedorGraficoProductos"><canvas id="graficoProductos" role="img" aria-label="Productos más vendidos del período"></canvas></div>
+          <p id="sinProductos" class="field-hint hidden">No se vendieron productos en este período.</p>
+        </div>
+
+        <!-- ESTADOS -->
+        <div class="panel panel-reporte">
+          <div class="panel-cabecera">
+            <div>
+              <h3>Pedidos por estado</h3>
+              <p class="field-hint">Pedidos registrados en el período y su estado actual</p>
+            </div>
+          </div>
+          <div class="grafico"><canvas id="graficoEstados" role="img" aria-label="Distribución de los pedidos registrados por estado"></canvas></div>
+          <ul id="listaEstados" class="lista-simple lista-estados"></ul>
+        </div>
+
+      </section>
+
+      <!-- TABLA DE PRODUCTOS -->
+      <section class="panel panel-reporte">
+        <h3>Detalle por producto</h3>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th><th>Producto</th><th>Categoría</th>
+                <th class="numero">Cantidad</th><th class="numero">% unidades</th>
+                <th class="numero">Ingresos</th><th class="numero">% ingresos</th>
+                <th class="numero">Pedidos</th><th class="numero">Precio prom.</th>
+              </tr>
+            </thead>
+            <tbody id="tablaProductos"></tbody>
+            <tfoot>
+              <tr>
+                <th colspan="3" id="pieProductos">Total del período</th>
+                <th class="numero" id="pieUnidades"></th><th></th>
+                <th class="numero" id="pieIngresos"></th><th colspan="3"></th>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="vendor/chart.umd.min.js"></script>
+  <script src="js/reportes.js"></script>
+</body>
+</html>
