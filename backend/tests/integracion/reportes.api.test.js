@@ -4,6 +4,12 @@
 
   Los pedidos se insertan directamente con fechas fijas en marzo
   de 2026 para conocer de antemano cada resultado.
+
+  Fecha de venta (migración 004): entregado_en. Los pedidos
+  entregados se insertan con entregado_en = actualizado_en, igual
+  que el relleno de la migración, y TODOS los resultados esperados
+  son los mismos que antes de la migración: los reportes históricos
+  no cambian.
 */
 const { describe, it, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
@@ -37,8 +43,8 @@ async function cargarDatosConocidos() {
   for (const [estado, creado, actualizado, lineas] of PEDIDOS) {
     const total = lineas.reduce((s, [, c, p]) => s + c * p, 0);
     const [r] = await pool.query(
-      'INSERT INTO pedidos (cliente, estado, total, creado_en, actualizado_en) VALUES (?, ?, ?, ?, ?)',
-      ['Cliente', estado, total, creado, actualizado]
+      'INSERT INTO pedidos (cliente, estado, total, creado_en, actualizado_en, entregado_en) VALUES (?, ?, ?, ?, ?, ?)',
+      ['Cliente', estado, total, creado, actualizado, estado === 'Entregado' ? actualizado : null]
     );
     for (const [producto, cantidad, precio] of lineas) {
       await pool.query(
@@ -178,6 +184,38 @@ describe('Reportes con datos conocidos', () => {
   });
 });
 
+describe('Reportes: la fecha de venta es entregado_en', () => {
+  before(async () => {
+    await limpiarBase();
+    await cargarDatosConocidos();
+  });
+
+  it('una modificación posterior del pedido (actualizado_en) no mueve la venta de día', async () => {
+    const antes = await ventas({ periodo: 'dia', fecha: '2026-03-11' });
+    const productosAntes = await productos({ periodo: 'dia', fecha: '2026-03-11' });
+
+    // Se "toca" el pedido entregado el 11 a las 10:15: su actualizado_en pasa al 20
+    await pool.query(
+      "UPDATE pedidos SET notas = 'Nota posterior', actualizado_en = '2026-03-20 09:00:00' WHERE entregado_en = '2026-03-11 10:15:00'"
+    );
+
+    const despues = await ventas({ periodo: 'dia', fecha: '2026-03-11' });
+    assert.deepEqual(despues.body.resumen, antes.body.resumen);
+    assert.deepEqual(despues.body.serie, antes.body.serie);
+    assert.deepEqual((await productos({ periodo: 'dia', fecha: '2026-03-11' })).body, productosAntes.body);
+    assert.equal((await ventas({ periodo: 'dia', fecha: '2026-03-20' })).body.resumen.pedidos_entregados, 0);
+  });
+
+  it('la base rechaza un pedido Entregado sin fecha de entrega o uno no entregado con fecha', async () => {
+    await assert.rejects(pool.query(
+      "INSERT INTO pedidos (cliente, estado, total) VALUES ('X', 'Entregado', 10)"
+    ), /chk_pedidos_entregado/);
+    await assert.rejects(pool.query(
+      "INSERT INTO pedidos (cliente, estado, total, entregado_en) VALUES ('X', 'Listo', 10, NOW())"
+    ), /chk_pedidos_entregado/);
+  });
+});
+
 describe('Reportes: permisos', () => {
   before(limpiarBase);
 
@@ -218,5 +256,9 @@ describe('Reportes integrados con el flujo real de Pedidos', () => {
 
     const top = await productos({ periodo: 'dia' });
     assert.deepEqual(top.body.productos.map((x) => [x.nombre, x.cantidad, x.ingresos]), [['Café', 2, 150.5]]);
+
+    // El Dashboard usa el mismo criterio (entregados hoy)
+    const resumen = await api('GET', '/api/dashboard/resumen');
+    assert.equal(resumen.body.ventas_hoy, 150.5);
   });
 });

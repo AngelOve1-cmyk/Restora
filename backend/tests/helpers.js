@@ -103,6 +103,8 @@ async function limpiarBase() {
     if (base !== BASE_PRUEBAS) throw new Error('Limpieza bloqueada: no es la base de pruebas');
 
     await conexion.query('SET FOREIGN_KEY_CHECKS = 0');
+    await conexion.query('TRUNCATE TABLE configuracion_restaurante');
+    await conexion.query('TRUNCATE TABLE pedido_estados');
     await conexion.query('TRUNCATE TABLE movimientos_inventario');
     await conexion.query('TRUNCATE TABLE pedido_detalle');
     await conexion.query('TRUNCATE TABLE pedidos');
@@ -113,6 +115,8 @@ async function limpiarBase() {
     await conexion.query('TRUNCATE TABLE mesas');
     await conexion.query('TRUNCATE TABLE usuarios');
     await conexion.query('SET FOREIGN_KEY_CHECKS = 1');
+    // La configuración vuelve a su fila inicial (como tras la migración 004)
+    await conexion.query('INSERT INTO configuracion_restaurante (id) VALUES (1)');
   } finally {
     conexion.release();
   }

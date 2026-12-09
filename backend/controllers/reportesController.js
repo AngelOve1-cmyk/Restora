@@ -4,10 +4,11 @@
    Criterio de venta:
    - Solo cuentan los pedidos en estado "Entregado". Los
      cancelados y los que siguen en curso NO son ventas.
-   - La fecha de la venta es el momento de la entrega. Como
-     "Entregado" es un estado final (el pedido ya no admite
-     cambios), `actualizado_en` de un pedido entregado es el
-     momento en que se entregó.
+   - La fecha de la venta es el momento de la entrega:
+     `entregado_en`, que se fija al pasar a "Entregado" y no
+     cambia después (migración 004). Antes se usaba
+     `actualizado_en`; la migración rellenó `entregado_en` con ese
+     mismo valor, así que los resultados históricos no cambian.
    - El importe de cada producto es el subtotal guardado en
      pedido_detalle (precio del momento del pedido), por lo que
      los reportes no cambian si después se modifica un precio.
@@ -29,9 +30,9 @@ const ESTADO_VENTA = 'Entregado';
 
 // Expresiones de agrupación permitidas (nunca se interpola texto del usuario)
 const AGRUPACIONES_SQL = {
-  hora: "DATE_FORMAT(actualizado_en, '%H')",
-  dia: "DATE_FORMAT(actualizado_en, '%Y-%m-%d')",
-  mes: "DATE_FORMAT(actualizado_en, '%Y-%m')"
+  hora: "DATE_FORMAT(entregado_en, '%H')",
+  dia: "DATE_FORMAT(entregado_en, '%Y-%m-%d')",
+  mes: "DATE_FORMAT(entregado_en, '%Y-%m')"
 };
 
 const ORDENES_PRODUCTOS = {
@@ -67,19 +68,19 @@ const reporteVentas = async (req, res) => {
 
     // Totales del período actual y del anterior (contiguos) en una sola consulta
     const totalesSql = pool.query(
-      `SELECT actualizado_en >= ? AS actual, COUNT(*) AS pedidos, COALESCE(SUM(total), 0) AS ingresos
+      `SELECT entregado_en >= ? AS actual, COUNT(*) AS pedidos, COALESCE(SUM(total), 0) AS ingresos
          FROM pedidos
-        WHERE estado = ? AND actualizado_en >= ? AND actualizado_en < ?
+        WHERE estado = ? AND entregado_en >= ? AND entregado_en < ?
         GROUP BY actual`,
       [inicio, ESTADO_VENTA, inicioAnterior, fin]
     );
 
     // Evolución de ambos períodos (misma agrupación) para compararlos en el gráfico
     const serieSql = pool.query(
-      `SELECT actualizado_en >= ? AS actual, ${AGRUPACIONES_SQL[periodo.agrupacion]} AS clave,
+      `SELECT entregado_en >= ? AS actual, ${AGRUPACIONES_SQL[periodo.agrupacion]} AS clave,
               COUNT(*) AS pedidos, SUM(total) AS ingresos
          FROM pedidos
-        WHERE estado = ? AND actualizado_en >= ? AND actualizado_en < ?
+        WHERE estado = ? AND entregado_en >= ? AND entregado_en < ?
         GROUP BY actual, clave`,
       [inicio, ESTADO_VENTA, inicioAnterior, fin]
     );
@@ -87,7 +88,7 @@ const reporteVentas = async (req, res) => {
     const unidadesSql = pool.query(
       `SELECT COALESCE(SUM(d.cantidad), 0) AS unidades
          FROM pedidos pe JOIN pedido_detalle d ON d.pedido_id = pe.id
-        WHERE pe.estado = ? AND pe.actualizado_en >= ? AND pe.actualizado_en < ?`,
+        WHERE pe.estado = ? AND pe.entregado_en >= ? AND pe.entregado_en < ?`,
       [ESTADO_VENTA, inicio, fin]
     );
 
@@ -185,7 +186,7 @@ const reporteProductos = async (req, res) => {
          JOIN pedido_detalle d ON d.pedido_id = pe.id
          JOIN productos pr ON pr.id = d.producto_id
          LEFT JOIN categorias c ON c.id = pr.categoria_id
-        WHERE pe.estado = ? AND pe.actualizado_en >= ? AND pe.actualizado_en < ?
+        WHERE pe.estado = ? AND pe.entregado_en >= ? AND pe.entregado_en < ?
         GROUP BY pr.id, pr.nombre, c.nombre, pr.activo
         ORDER BY ${ORDENES_PRODUCTOS[orden]}
         LIMIT ?`,
@@ -197,7 +198,7 @@ const reporteProductos = async (req, res) => {
       `SELECT COALESCE(SUM(d.cantidad), 0) AS cantidad, COALESCE(SUM(d.subtotal), 0) AS ingresos,
               COUNT(DISTINCT d.producto_id) AS productos
          FROM pedidos pe JOIN pedido_detalle d ON d.pedido_id = pe.id
-        WHERE pe.estado = ? AND pe.actualizado_en >= ? AND pe.actualizado_en < ?`,
+        WHERE pe.estado = ? AND pe.entregado_en >= ? AND pe.entregado_en < ?`,
       filtro
     );
 

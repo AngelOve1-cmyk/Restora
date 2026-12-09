@@ -27,8 +27,11 @@ async function bloquearProductos(conexion, ids) {
 /*
   Aplica una entrada o salida sobre un producto YA bloqueado.
   Actualiza también el objeto `producto` en memoria.
+  usuarioId: quién hace el movimiento (usuario de la sesión). Es
+  obligatorio: ningún movimiento nuevo queda sin autor.
 */
-async function moverExistencias(conexion, producto, { tipo, cantidad, motivo = null, pedidoId = null }) {
+async function moverExistencias(conexion, producto, { tipo, cantidad, motivo = null, pedidoId = null, usuarioId }) {
+  if (!usuarioId) throw new Error('moverExistencias() requiere el usuario que hace el movimiento');
   const anterior = producto.cantidad;
   const nueva = tipo === 'Entrada' ? anterior + cantidad : anterior - cantidad;
 
@@ -44,9 +47,9 @@ async function moverExistencias(conexion, producto, { tipo, cantidad, motivo = n
   await conexion.query('UPDATE productos SET cantidad = ? WHERE id = ?', [nueva, producto.id]);
   await conexion.query(
     `INSERT INTO movimientos_inventario
-       (producto_id, tipo, cantidad, cantidad_anterior, cantidad_nueva, motivo, pedido_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [producto.id, tipo, cantidad, anterior, nueva, motivo, pedidoId]
+       (producto_id, tipo, cantidad, cantidad_anterior, cantidad_nueva, motivo, pedido_id, usuario_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [producto.id, tipo, cantidad, anterior, nueva, motivo, pedidoId, usuarioId]
   );
 
   producto.cantidad = nueva;

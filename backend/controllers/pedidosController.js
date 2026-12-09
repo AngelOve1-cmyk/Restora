@@ -12,25 +12,32 @@
     en orden de id (FOR UPDATE). Así, dos confirmaciones simultáneas
     del mismo pedido no descuentan dos veces, y dos pedidos que piden
     el mismo producto no pueden dejar existencias negativas.
+  - Trazabilidad (migración 004): el pedido guarda quién lo registró
+    (usuario_id); cada cambio de estado, incluido el registro inicial,
+    se anota en pedido_estados dentro de la misma transacción; al
+    pasar a Entregado se fija entregado_en (fecha de la venta).
 */
 const pool = require('../config/database');
 const { conTransaccion } = require('../utils/transaccion');
 const { ErrorHttp, responderError } = require('../utils/errores');
 const { bloquearProductos, moverExistencias } = require('../utils/existencias');
+const { registrarEstadoPedido, obtenerHistorialPedido } = require('../utils/historialPedidos');
 const { esFechaValida, sumarDias } = require('../utils/tiempo');
 const { idValido, aDecimal, aCentavos } = require('../validators/comunes');
 const { validarPedido } = require('../validators/pedidosValidator');
 const {
-  ESTADOS, ESTADOS_ACTIVOS, TRANSICIONES, ESTADO_DESCUENTA, ESTADO_CANCELADO, ESTADOS_EDITABLES,
+  ESTADOS, ESTADOS_ACTIVOS, TRANSICIONES, ESTADO_DESCUENTA, ESTADO_CANCELADO, ESTADO_ENTREGADO, ESTADOS_EDITABLES,
   MAX_LINEAS, MAX_CANTIDAD_LINEA
 } = require('../config/pedidos');
 
 const SELECT_PEDIDO = `
   SELECT pe.id, pe.mesa_id, m.numero AS mesa_numero, pe.cliente, pe.estado, pe.notas, pe.total,
-         pe.existencias_descontadas, pe.creado_en, pe.actualizado_en,
+         pe.existencias_descontadas, pe.creado_en, pe.actualizado_en, pe.entregado_en,
+         pe.usuario_id, u.nombre AS usuario,
          (SELECT COALESCE(SUM(d.cantidad), 0) FROM pedido_detalle d WHERE d.pedido_id = pe.id) AS articulos
     FROM pedidos pe
-    LEFT JOIN mesas m ON m.id = pe.mesa_id`;
+    LEFT JOIN mesas m ON m.id = pe.mesa_id
+    LEFT JOIN usuarios u ON u.id = pe.usuario_id`;
 
 function decorarPedido(p) {
   return {
@@ -62,7 +69,8 @@ async function buscarPedido(conexion, id) {
       precio_unitario: Number(d.precio_unitario),
       subtotal: Number(d.subtotal),
       activo: Boolean(d.activo)
-    }))
+    })),
+    historial: await obtenerHistorialPedido(conexion, id)
   };
 }
 
@@ -204,10 +212,11 @@ const crearPedido = async (req, res) => {
       const { lineas, totalCentavos } = await prepararLineas(conexion, datos.lineas);
 
       const [r] = await conexion.query(
-        'INSERT INTO pedidos (mesa_id, cliente, notas, estado) VALUES (?, ?, ?, ?)',
-        [datos.mesa_id, datos.cliente, datos.notas, 'Pendiente']
+        'INSERT INTO pedidos (mesa_id, usuario_id, cliente, notas, estado) VALUES (?, ?, ?, ?, ?)',
+        [datos.mesa_id, req.usuario.id, datos.cliente, datos.notas, 'Pendiente']
       );
       await guardarLineas(conexion, r.insertId, lineas, totalCentavos);
+      await registrarEstadoPedido(conexion, { pedidoId: r.insertId, nuevo: 'Pendiente', usuarioId: req.usuario.id });
       return buscarPedido(conexion, r.insertId);
     });
 
@@ -281,7 +290,7 @@ const cambiarEstadoPedido = async (req, res) => {
 
         for (const d of detalle) {
           await moverExistencias(conexion, productos.get(d.producto_id), {
-            tipo: 'Salida', cantidad: d.cantidad, motivo: `Pedido #${id}`, pedidoId: id
+            tipo: 'Salida', cantidad: d.cantidad, motivo: `Pedido #${id}`, pedidoId: id, usuarioId: req.usuario.id
           });
           movimientos += 1;
         }
@@ -293,14 +302,20 @@ const cambiarEstadoPedido = async (req, res) => {
         const productos = await bloquearProductos(conexion, detalle.map((d) => d.producto_id));
         for (const d of detalle) {
           await moverExistencias(conexion, productos.get(d.producto_id), {
-            tipo: 'Entrada', cantidad: d.cantidad, motivo: `Devolución por cancelación del pedido #${id}`, pedidoId: id
+            tipo: 'Entrada', cantidad: d.cantidad, motivo: `Devolución por cancelación del pedido #${id}`, pedidoId: id, usuarioId: req.usuario.id
           });
           movimientos += 1;
         }
         await conexion.query('UPDATE pedidos SET existencias_descontadas = 0 WHERE id = ?', [id]);
       }
 
-      await conexion.query('UPDATE pedidos SET estado = ? WHERE id = ?', [nuevo, id]);
+      // Entregado: la fecha de entrega se fija aquí y ya no cambia (estado final)
+      if (nuevo === ESTADO_ENTREGADO) {
+        await conexion.query('UPDATE pedidos SET estado = ?, entregado_en = CURRENT_TIMESTAMP WHERE id = ?', [nuevo, id]);
+      } else {
+        await conexion.query('UPDATE pedidos SET estado = ? WHERE id = ?', [nuevo, id]);
+      }
+      await registrarEstadoPedido(conexion, { pedidoId: id, anterior: actual.estado, nuevo, usuarioId: req.usuario.id });
       return { pedido: await buscarPedido(conexion, id), movimientos };
     });
 

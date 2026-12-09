@@ -15,10 +15,15 @@ const obtenerResumen = async (req, res) => {
 
     const [[pedidos]] = await pool.query(
       `SELECT COUNT(*) AS hoy,
-              COALESCE(SUM(estado IN (?)), 0) AS activos,
-              COALESCE(SUM(CASE WHEN estado = 'Entregado' THEN total ELSE 0 END), 0) AS ventas
+              COALESCE(SUM(estado IN (?)), 0) AS activos
          FROM pedidos WHERE creado_en >= ? AND creado_en < ? AND estado <> 'Cancelado'`,
       [PEDIDOS_ACTIVOS, desde, hasta]
+    );
+    // Ventas de hoy = pedidos entregados hoy (mismo criterio que Reportes)
+    const [[{ ventas }]] = await pool.query(
+      `SELECT COALESCE(SUM(total), 0) AS ventas
+         FROM pedidos WHERE estado = 'Entregado' AND entregado_en >= ? AND entregado_en < ?`,
+      [desde, hasta]
     );
     const [[{ reservas }]] = await pool.query(
       'SELECT COUNT(*) AS reservas FROM reservas WHERE fecha = ? AND estado IN (?)', [hoy, RESERVAS_ACTIVAS]
@@ -55,7 +60,7 @@ const obtenerResumen = async (req, res) => {
       fecha: hoy,
       pedidos_hoy: Number(pedidos.hoy),
       pedidos_activos: Number(pedidos.activos),
-      ventas_hoy: Number(pedidos.ventas),
+      ventas_hoy: Number(ventas),
       reservas_hoy: Number(reservas),
       reservas_por_cerrar: Number(porCerrar),
       mesas_ocupadas: Number(mesas.ocupadas),

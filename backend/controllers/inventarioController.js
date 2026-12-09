@@ -193,7 +193,7 @@ const crearProducto = async (req, res) => {
       if (datos.cantidad > 0) {
         const bloqueados = await bloquearProductos(conexion, [r.insertId]);
         await moverExistencias(conexion, bloqueados.get(r.insertId), {
-          tipo: 'Entrada', cantidad: datos.cantidad, motivo: 'Existencia inicial'
+          tipo: 'Entrada', cantidad: datos.cantidad, motivo: 'Existencia inicial', usuarioId: req.usuario.id
         });
       }
       return buscarProducto(conexion, r.insertId);
@@ -282,7 +282,7 @@ const registrarMovimiento = async (req, res) => {
       const producto = bloqueados.get(id);
       if (!producto) throw new ErrorHttp(404, 'Producto no encontrado');
 
-      const cambio = await moverExistencias(conexion, producto, datos);
+      const cambio = await moverExistencias(conexion, producto, { ...datos, usuarioId: req.usuario.id });
       return { ...cambio, producto: await buscarProducto(conexion, id) };
     });
 
@@ -320,8 +320,9 @@ const obtenerMovimientos = async (req, res) => {
     const where = condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '';
     const [filas] = await pool.query(
       `SELECT m.id, m.producto_id, p.nombre AS producto, m.tipo, m.cantidad, m.cantidad_anterior,
-              m.cantidad_nueva, m.motivo, m.pedido_id, m.creado_en
+              m.cantidad_nueva, m.motivo, m.pedido_id, m.usuario_id, u.nombre AS usuario, m.creado_en
          FROM movimientos_inventario m JOIN productos p ON p.id = m.producto_id
+         LEFT JOIN usuarios u ON u.id = m.usuario_id
          ${where}
         ORDER BY m.creado_en DESC, m.id DESC
         LIMIT ?`,

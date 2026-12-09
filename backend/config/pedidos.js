@@ -28,6 +28,9 @@ const ESTADO_DESCUENTA = 'En preparación';
 
 const ESTADO_CANCELADO = 'Cancelado';
 
+// Al pasar a este estado se registra la fecha de la venta (pedidos.entregado_en)
+const ESTADO_ENTREGADO = 'Entregado';
+
 // Solo se pueden modificar los productos de un pedido en estos estados
 const ESTADOS_EDITABLES = ['Pendiente'];
 
@@ -40,6 +43,7 @@ module.exports = {
   TRANSICIONES,
   ESTADO_DESCUENTA,
   ESTADO_CANCELADO,
+  ESTADO_ENTREGADO,
   ESTADOS_EDITABLES,
   MAX_LINEAS,
   MAX_CANTIDAD_LINEA
