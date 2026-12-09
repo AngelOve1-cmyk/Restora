@@ -3,51 +3,76 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restora | Iniciar sesión</title>
+  <title>Iniciar sesión · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="login-body">
 
   <div class="login-container">
-    <div class="login-card">
 
-      <h1>Restora</h1>
-      <p class="subtitle">Sistema Inteligente de Gestión para Restaurantes</p>
+    <section class="login-marca" aria-label="RESTORA">
+      <div class="brand">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </div>
 
-            <form id="loginForm">
-        <div class="form-group">
-          <label for="email">Correo electrónico</label>
-          <input
-            type="email"
-            id="email"
-            placeholder="correo@ejemplo.com"
-            required
-          >
-        </div>
+      <div class="login-mensaje">
+        <h2>Todo tu restaurante, <em>en un solo lugar.</em></h2>
+        <p>Mesas, reservas, pedidos, inventario y reportes de ventas conectados a una misma base de datos.</p>
+        <ul class="login-caracteristicas">
+          <li><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg>Reservas sin solapamientos y mesas al día</li>
+          <li><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg>Pedidos que descuentan el inventario automáticamente</li>
+          <li><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg>Reportes de ventas y productos más vendidos</li>
+        </ul>
+      </div>
 
-        <div class="form-group">
-          <label for="password">Contraseña</label>
-          <input
-            type="password"
-            id="password"
-            placeholder="Ingresa tu contraseña"
-            required
-          >
-        </div>
+      <p class="login-pie-marca">Proyecto Final · Software · ITLA</p>
+    </section>
 
-        <p id="loginError" class="login-error" hidden></p>
+    <section class="login-formulario">
+      <div class="login-card">
 
-        <button type="submit" id="btnLogin">
-          Iniciar sesión
-        </button>
-      </form>
+        <h1>Iniciar sesión</h1>
+        <p class="subtitle">Ingrese con la cuenta que le asignó el administrador.</p>
 
-      <p class="footer-text">
-        Proyecto Final | Software | ITLA
-      </p>
+        <form id="loginForm">
+          <div class="form-group">
+            <label for="email">Correo electrónico</label>
+            <div class="campo-icono">
+              <svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-correo"></use></svg>
+              <input type="email" id="email" placeholder="correo@ejemplo.com" autocomplete="username" required>
+            </div>
+          </div>
 
-    </div>
+          <div class="form-group">
+            <label for="password">Contraseña</label>
+            <div class="campo-icono campo-password">
+              <svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-candado"></use></svg>
+              <input type="password" id="password" placeholder="Ingrese su contraseña" autocomplete="current-password" required>
+              <button type="button" class="btn-icono" data-mostrar-password="password" aria-label="Mostrar contraseña" aria-pressed="false">
+                <svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-ver"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <p id="loginError" class="login-error" role="alert" hidden></p>
+
+          <button type="submit" id="btnLogin" class="small-button">
+            Iniciar sesión
+          </button>
+        </form>
+
+        <p class="footer-text">
+          ¿No tiene cuenta? Solicítela a un administrador del restaurante.
+        </p>
+
+      </div>
+    </section>
+
   </div>
   <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
 </body>
 </html>

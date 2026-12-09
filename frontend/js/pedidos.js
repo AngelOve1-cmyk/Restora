@@ -6,7 +6,7 @@
 ========================================================= */
 
 (() => {
-  const { pedir, enviar, crear, boton, claseEstado, moneda, fechaHora, crearAvisador, mostrarErroresCampos, vaciar } = Restora;
+  const { pedir, enviar, crear, boton, confirmar, estadoLista, claseEstado, moneda, fechaHora, crearAvisador, mostrarErroresCampos, vaciar } = Restora;
   const $ = (id) => document.getElementById(id);
 
   const el = {
@@ -32,6 +32,9 @@
     'Entregado': 'Marcar entregado',
     'Cancelado': 'Cancelar pedido'
   };
+
+  // Recorrido normal de un pedido (para la barra de progreso)
+  const FLUJO = ['Pendiente', 'En preparación', 'Listo', 'Entregado'];
 
   let config = null;
   let mesas = [];
@@ -100,41 +103,56 @@
       pintarPedidos(datos);
     } catch (error) {
       vaciar(el.lista);
-      el.lista.append(crear('p', { texto: error.message }));
+      el.lista.append(estadoLista(error.message, { icono: 'alerta' }));
       el.resumen.textContent = '';
     }
   }
 
   const destino = (p) => (p.mesa_id ? `Mesa ${p.mesa_numero}` : 'Sin mesa');
 
+  function progreso(estado) {
+    const cancelado = estado === 'Cancelado';
+    const paso = cancelado ? 1 : FLUJO.indexOf(estado) + 1;
+    return crear('div', {}, [
+      crear('div', { clase: `progreso${cancelado ? ' cancelado' : ''}`, atributos: { 'aria-hidden': 'true' } },
+        FLUJO.map((_, i) => crear('span', { clase: i < paso ? 'hecho' : '' }))),
+      crear('div', { clase: 'progreso-texto' }, [
+        crear('span', { texto: cancelado ? 'Pedido cancelado' : `Paso ${paso} de ${FLUJO.length}` }),
+        crear('span', { texto: cancelado ? '' : (FLUJO[paso] ? `Sigue: ${FLUJO[paso]}` : 'Completado') })
+      ])
+    ]);
+  }
+
   function pintarPedidos(pedidos) {
     vaciar(el.lista);
     const total = pedidos.filter((p) => p.estado !== 'Cancelado').reduce((s, p) => s + p.total, 0);
     el.resumen.textContent = `${pedidos.length} pedido${pedidos.length === 1 ? '' : 's'} · Total (sin cancelados): ${moneda(total)}`;
     if (pedidos.length === 0) {
-      el.lista.append(crear('p', { texto: 'No hay pedidos que coincidan con los filtros.' }));
+      el.lista.append(estadoLista('No hay pedidos que coincidan con los filtros.', { icono: 'pedido' }));
       return;
     }
     for (const p of pedidos) {
       const acciones = crear('div', { clase: 'table-actions' }, [
-        boton('Ver detalle', 'secondary-button boton-compacto', () => abrirDetalle(p.id))
+        boton('Ver detalle', 'secondary-button boton-compacto', () => abrirDetalle(p.id), {}, 'ver')
       ]);
       const siguiente = p.transiciones_permitidas.find((e) => e !== 'Cancelado');
-      if (siguiente) acciones.append(boton(ACCIONES[siguiente] || siguiente, 'small-button boton-compacto', () => cambiarEstado(p, siguiente)));
+      if (siguiente) acciones.append(boton(ACCIONES[siguiente] || siguiente, 'small-button boton-compacto', () => cambiarEstado(p, siguiente), {}, 'flecha'));
 
       el.lista.append(crear('article', { clase: `reservation-card pedido-card ${claseEstado(p.estado)}` }, [
         crear('div', { clase: 'reservation-header' }, [
           crear('div', {}, [
             crear('h3', { texto: `Pedido #${p.id}` }),
-            crear('p', { texto: [destino(p), p.cliente].filter(Boolean).join(' · ') })
+            crear('p', {}, [Restora.icono(p.mesa_id ? 'mesa' : 'persona', 'icono-s'), crear('span', { texto: [destino(p), p.cliente].filter(Boolean).join(' · ') })])
           ]),
           crear('span', { clase: `reservation-status ${claseEstado(p.estado)}`, texto: p.estado })
         ]),
-        crear('div', { clase: 'reservation-info' }, [
-          crear('p', { texto: `${fechaHora(p.creado_en)} · ${p.articulos} artículo${p.articulos === 1 ? '' : 's'}` }),
-          crear('p', {}, [crear('strong', { texto: `Total: ${moneda(p.total)}` })]),
-          p.notas ? crear('p', { clase: 'reservation-notes', texto: p.notas }) : null
+        crear('div', { clase: 'pedido-meta' }, [
+          crear('span', {}, [Restora.icono('reloj', 'icono-s'), crear('span', { texto: fechaHora(p.creado_en) })]),
+          crear('span', {}, [Restora.icono('etiqueta', 'icono-s'), crear('span', { texto: `${p.articulos} artículo${p.articulos === 1 ? '' : 's'}` })])
         ]),
+        p.notas ? crear('p', { clase: 'reservation-notes', texto: p.notas }) : null,
+        progreso(p.estado),
+        crear('div', { clase: 'pedido-total' }, [crear('span', { texto: 'Total' }), crear('strong', { texto: moneda(p.total) })]),
         acciones
       ]));
     }
@@ -154,28 +172,34 @@
       ['Creado', fechaHora(p.creado_en)], ['Última actualización', fechaHora(p.actualizado_en)],
       ['Inventario', p.existencias_descontadas ? 'Existencias descontadas' : 'Sin descontar'], ['Notas', p.notas || '—']
     ];
-    el.contenidoDetalle.append(crear('dl', { clase: 'detail-list' }, datos.flatMap(([k, v]) => [crear('dt', { texto: k }), crear('dd', { texto: v })])));
+    el.contenidoDetalle.append(crear('dl', { clase: 'bloque-detalle' }, datos.map(([k, v]) => {
+      const dd = crear('dd', { texto: v });
+      if (k === 'Estado') dd.replaceChildren(crear('span', { clase: `reservation-status ${claseEstado(v)}`, texto: v }));
+      return crear('div', { clase: k === 'Notas' ? 'dato dato-ancho' : 'dato' }, [crear('dt', { texto: k }), dd]);
+    })));
+    el.contenidoDetalle.append(crear('h3', { clase: 'subtitulo-detalle', texto: 'Productos' }));
 
     const filas = p.detalle.map((d) => crear('tr', {}, [
-      crear('td', { texto: d.producto }), crear('td', { texto: moneda(d.precio_unitario) }),
-      crear('td', { texto: d.cantidad }), crear('td', { texto: moneda(d.subtotal) })
+      crear('td', { texto: d.producto }), crear('td', { clase: 'numero', texto: moneda(d.precio_unitario) }),
+      crear('td', { clase: 'numero', texto: d.cantidad }), crear('td', { clase: 'numero', texto: moneda(d.subtotal) })
     ]));
     el.contenidoDetalle.append(crear('div', { clase: 'table-wrapper' }, [crear('table', { clase: 'data-table' }, [
-      crear('thead', {}, [crear('tr', {}, ['Producto', 'Precio', 'Cantidad', 'Subtotal'].map((t) => crear('th', { texto: t })))]),
+      crear('thead', {}, [crear('tr', {}, ['Producto', 'Precio', 'Cantidad', 'Subtotal'].map((t, i) => crear('th', { clase: i ? 'numero' : '', texto: t })))]),
       crear('tbody', {}, filas),
-      crear('tfoot', {}, [crear('tr', {}, [crear('th', { texto: 'Total', atributos: { colspan: 3 } }), crear('th', { texto: moneda(p.total) })])])
+      crear('tfoot', {}, [crear('tr', {}, [crear('th', { texto: 'Total', atributos: { colspan: 3 } }), crear('th', { clase: 'numero', texto: moneda(p.total) })])])
     ])]));
 
     vaciar(el.accionesDetalle);
-    if (p.editable) el.accionesDetalle.append(boton('Editar pedido', 'edit-button', () => abrirEdicion(p)));
+    if (p.editable) el.accionesDetalle.append(boton('Editar pedido', 'edit-button', () => abrirEdicion(p), {}, 'editar'));
     for (const estado of p.transiciones_permitidas) {
-      el.accionesDetalle.append(boton(ACCIONES[estado] || estado, estado === 'Cancelado' ? 'delete-button' : 'small-button', () => cambiarEstado(p, estado)));
+      el.accionesDetalle.append(estado === 'Cancelado'
+        ? boton(ACCIONES[estado], 'delete-button', () => cambiarEstado(p, estado), {}, 'cerrar')
+        : boton(ACCIONES[estado] || estado, 'small-button', () => cambiarEstado(p, estado), {}, 'flecha'));
     }
     if (p.transiciones_permitidas.length === 0) {
       el.accionesDetalle.append(crear('small', { clase: 'field-hint', texto: `Pedido ${p.estado.toLowerCase()}: estado final.` }));
     }
     el.seccionDetalle.classList.remove('hidden');
-    el.seccionDetalle.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function cerrarDetalle() {
@@ -184,10 +208,18 @@
   }
 
   async function cambiarEstado(p, estado) {
-    let pregunta = `¿Pasar el pedido #${p.id} a "${estado}"?`;
-    if (estado === 'En preparación') pregunta += '\nSe descontarán las existencias del inventario.';
-    if (estado === 'Cancelado') pregunta = `¿Cancelar el pedido #${p.id}?` + (p.existencias_descontadas ? '\nLas existencias se devolverán al inventario.' : '');
-    if (!confirm(pregunta)) return;
+    const cancelar = estado === 'Cancelado';
+    let mensaje = 'El cambio quedará registrado en el pedido.';
+    if (estado === 'En preparación') mensaje = 'Se descontarán las existencias del inventario.';
+    if (cancelar) mensaje = p.existencias_descontadas ? 'Las existencias se devolverán al inventario.' : 'El pedido no se podrá reabrir.';
+    const aceptado = await confirmar({
+      titulo: cancelar ? `¿Cancelar el pedido #${p.id}?` : `¿Pasar el pedido #${p.id} a "${estado}"?`,
+      mensaje,
+      aceptar: ACCIONES[estado] || estado,
+      cancelar: 'Volver',
+      peligro: cancelar
+    });
+    if (!aceptado) return;
 
     const { ok, datos } = await enviar(`/pedidos/${p.id}/estado`, 'PATCH', { estado });
     avisar(datos.mensaje || 'No se pudo cambiar el estado', ok ? 'exito' : 'error');
@@ -201,7 +233,7 @@
     vaciar(el.lineas);
     let totalCentavos = 0;
     if (lineas.length === 0) {
-      el.lineas.append(crear('tr', {}, [crear('td', { texto: 'Agregue al menos un producto.', atributos: { colspan: 5 } })]));
+      el.lineas.append(crear('tr', { clase: 'fila-vacia' }, [crear('td', { texto: 'Agregue al menos un producto.', atributos: { colspan: 5 } })]));
     }
     for (const linea of lineas) {
       const subtotal = Math.round(linea.precio * 100) * linea.cantidad;
@@ -219,8 +251,8 @@
         crear('td', {}, [crear('span', { texto: linea.nombre }), aviso]),
         crear('td', { texto: moneda(linea.precio) }),
         crear('td', {}, [input]),
-        crear('td', { texto: moneda(subtotal / 100) }),
-        crear('td', {}, [boton('Quitar', 'delete-button', () => { lineas = lineas.filter((l) => l !== linea); pintarLineas(); })])
+        crear('td', { clase: 'numero', texto: moneda(subtotal / 100) }),
+        crear('td', { clase: 'celda-acciones' }, [boton('', 'btn-icono peligro', () => { lineas = lineas.filter((l) => l !== linea); pintarLineas(); }, { 'aria-label': `Quitar ${linea.nombre}`, title: 'Quitar' }, 'eliminar')])
       ]));
     }
     el.total.textContent = moneda(totalCentavos / 100);
@@ -266,7 +298,6 @@
       precio: productos.get(d.producto_id)?.precio ?? d.precio_unitario
     }));
     pintarLineas();
-    el.seccionForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function cerrarFormulario() {
@@ -334,6 +365,10 @@
       avisar(error.message, 'error');
     }
     await cargarPedidos();
+    if (new URLSearchParams(location.search).get('nuevo') === '1') {
+      history.replaceState(null, '', location.pathname);
+      abrirNuevo();
+    }
     // Refresco periódico (otros usuarios / cocina)
     setInterval(() => { if (el.seccionForm.classList.contains('hidden')) cargarPedidos(); }, 60000);
   })();

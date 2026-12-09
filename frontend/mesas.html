@@ -3,174 +3,128 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <title>Restora | Mesas</title>
-
+  <title>Mesas · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
-
 <body>
 
   <div class="dashboard-layout">
 
     <aside class="sidebar">
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
 
-      <div class="brand">
-        <h2>Restora</h2>
-        <span>Gestión de Restaurantes</span>
-      </div>
-
-      <nav>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="mesas.html" class="active">Mesas</a>
-        <a href="reservas.html">Reservas</a>
-        <a href="pedidos.html">Pedidos</a>
-        <a href="inventario.html">Inventario</a>
-        <a href="reportes.html" class="solo-admin">Reportes</a>
-        <a href="usuarios.html" class="solo-admin">Usuarios</a>
-        <a href="cuenta.html">Mi cuenta</a>
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html" class="active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
       </nav>
 
       <div class="sesion-usuario">
-        <strong data-sesion="nombre"></strong>
-        <small data-sesion="rol"></small>
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
       </div>
 
-      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
-
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
     </aside>
 
     <main class="main-content">
-
-      <!-- ENCABEZADO -->
+      <div class="contenedor">
 
       <header class="topbar">
-
-        <div>
-          <h1>Mesas</h1>
-          <p>Gestión y estado de las mesas del restaurante</p>
-          <p class="mesas-leyenda">
-            <strong>Ahora:</strong> estado físico de la mesa ·
-            <strong>Reservas de hoy:</strong> reservas activas que aún no terminan
-            (se avisa cuando una está en curso o a punto de llegar)
-          </p>
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Operación</p>
+            <h1>Mesas</h1>
+            <p>Estado de las mesas del salón y reservas activas de hoy</p>
+          </div>
         </div>
-
-        <button id="btnNuevaMesa" class="small-button solo-admin">
-          + Nueva mesa
-        </button>
-
+        <div class="topbar-actions">
+          <button type="button" id="btnNuevaMesa" class="small-button solo-admin"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-mas"></use></svg>Nueva mesa</button>
+        </div>
       </header>
 
+      <div id="avisoMesas" class="aviso hidden" role="status" aria-live="polite"></div>
 
-      <!-- FORMULARIO NUEVA MESA -->
+      <div class="resumen-chips">
+        <div class="segmentos" id="filtrosMesas" role="group" aria-label="Mostrar mesas">
+          <button type="button" class="activo" data-filtro="todas" aria-pressed="true">Todas <span class="contador" data-contador="todas">0</span></button>
+          <button type="button" data-filtro="disponibles" aria-pressed="false">Disponibles <span class="contador" data-contador="disponibles">0</span></button>
+          <button type="button" data-filtro="ocupadas" aria-pressed="false">Ocupadas <span class="contador" data-contador="ocupadas">0</span></button>
+          <button type="button" data-filtro="reservadas" aria-pressed="false">Reservadas <span class="contador" data-contador="reservadas">0</span></button>
+        </div>
+        <p class="leyenda-ayuda mesas-leyenda"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-info"></use></svg><span><strong>Reservada</strong>: libre ahora, con una reserva en curso o a punto de llegar.</span></p>
+      </div>
 
-      <section id="formularioMesa" class="form-card hidden solo-admin">
-
-        <h3>Registrar nueva mesa</h3>
-
-        <form id="formMesa">
-
-          <div class="form-row">
-
-            <div class="form-group">
-
-              <label for="numeroMesa">
-                Número de mesa
-              </label>
-
-              <input
-                type="number"
-                id="numeroMesa"
-                min="1"
-                placeholder="Ej: 4"
-                required
-              >
-
-            </div>
-
-
-            <div class="form-group">
-
-              <label for="capacidadMesa">
-                Capacidad
-              </label>
-
-              <input
-                type="number"
-                id="capacidadMesa"
-                min="1"
-                placeholder="Ej: 4 personas"
-                required
-              >
-
-            </div>
-
-
-            <div class="form-group">
-
-              <label for="estadoMesa">
-                Estado
-              </label>
-
-              <select id="estadoMesa" required>
-
-                <option value="Disponible">
-                  Disponible
-                </option>
-
-                <option value="Ocupada">
-                  Ocupada
-                </option>
-
-              </select>
-
-            </div>
-
-          </div>
-
-
-          <div class="form-actions">
-
-            <button
-              type="submit"
-              class="small-button"
-            >
-              Guardar mesa
-            </button>
-
-            <button
-              type="button"
-              id="btnCancelarMesa"
-              class="secondary-button"
-            >
-              Cancelar
-            </button>
-
-          </div>
-
-        </form>
-
+      <section id="listaMesas" class="tables-grid" aria-live="polite">
+        <div class="cargando">Cargando mesas...</div>
       </section>
 
+      <!-- MODAL: CREAR / EDITAR MESA -->
+      <div id="formularioMesa" class="modal modal-estrecho hidden solo-admin" data-cancelar="btnCancelarMesa" aria-labelledby="tituloFormMesa">
+        <div class="modal-caja">
+        <div class="modal-cabecera">
+          <div class="modal-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg></div>
+          <div>
+            <h2 id="tituloFormMesa">Registrar nueva mesa</h2>
+            <p id="subtituloFormMesa">Número, capacidad y estado actual</p>
+          </div>
+          <button type="button" class="modal-cerrar" data-cerrar-modal aria-label="Cerrar"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cerrar"></use></svg></button>
+        </div>
+          <form id="formMesa" class="modal-formulario">
+            <div class="modal-cuerpo">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="numeroMesa">Número de mesa</label>
+                  <input type="number" id="numeroMesa" min="1" max="9999" placeholder="Ej.: 4" required>
+                </div>
+                <div class="form-group">
+                  <label for="capacidadMesa">Capacidad (personas)</label>
+                  <input type="number" id="capacidadMesa" min="1" max="50" placeholder="Ej.: 4" required>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="estadoMesa">Estado</label>
+                <select id="estadoMesa" required>
+                  <option value="Disponible">Disponible</option>
+                  <option value="Ocupada">Ocupada</option>
+                </select>
+              </div>
+              <p id="errorFormMesa" class="form-error hidden" role="alert"></p>
+            </div>
+            <div class="modal-pie">
+              <button type="button" id="btnCancelarMesa" class="secondary-button">Cancelar</button>
+              <button type="submit" id="btnGuardarMesa" class="small-button">Guardar mesa</button>
+            </div>
+          </form>
+        </div>
+      </div>
 
-      <!-- LISTADO DE MESAS -->
-
-      <section
-        id="listaMesas"
-        class="tables-grid"
-      >
-
-        <p>Cargando mesas...</p>
-
-      </section>
-
+      </div>
     </main>
 
   </div>
 
-
-  <script src="js/app.js"></script>
   <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

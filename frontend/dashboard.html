@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Restora | Dashboard</title>
+  <title>Dashboard · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -11,94 +13,134 @@
   <div class="dashboard-layout">
 
     <aside class="sidebar">
-      <div class="brand">
-        <h2>Restora</h2>
-        <span>Gestión de Restaurantes</span>
-      </div>
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
 
-      <nav>
-        <a href="dashboard.html" class="active">Dashboard</a>
-        <a href="mesas.html">Mesas</a>
-        <a href="reservas.html">Reservas</a>
-        <a href="pedidos.html">Pedidos</a>
-        <a href="inventario.html">Inventario</a>
-        <a href="reportes.html" class="solo-admin">Reportes</a>
-        <a href="usuarios.html" class="solo-admin">Usuarios</a>
-        <a href="cuenta.html">Mi cuenta</a>
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html" class="active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
       </nav>
 
       <div class="sesion-usuario">
-        <strong data-sesion="nombre"></strong>
-        <small data-sesion="rol"></small>
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
       </div>
 
-      <a href="login.html" id="btnCerrarSesion" class="logout">Cerrar sesión</a>
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
     </aside>
 
     <main class="main-content">
+      <div class="contenedor">
 
       <header class="topbar">
-        <div>
-          <h1>Dashboard</h1>
-          <p>Resumen general del restaurante</p>
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Resumen</p>
+            <h1 data-sesion="saludo">Dashboard</h1>
+            <p id="fechaDashboard">Así va el restaurante hoy</p>
+          </div>
         </div>
-
-        <span class="user-badge" data-sesion="nombre"></span>
+        <div class="topbar-actions">
+          <a href="reservas.html?nueva=1" class="secondary-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg>Nueva reserva</a>
+          <a href="pedidos.html?nuevo=1" class="small-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-mas"></use></svg>Nuevo pedido</a>
+        </div>
       </header>
 
       <div id="avisoDashboard" class="aviso aviso-error hidden" role="alert"></div>
 
-      <section class="stats-grid">
-
+      <section class="stats-grid" aria-label="Indicadores de hoy">
+        <a class="stat-card stat-link stat-destacada" href="pedidos.html">
+          <div class="stat-cabecera"><span>Ventas de hoy</span><span class="stat-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-dinero"></use></svg></span></div>
+          <h2 id="statVentas">–</h2>
+          <small class="stat-detalle">Pedidos entregados hoy</small>
+        </a>
         <a class="stat-card stat-link" href="pedidos.html">
-          <span>Pedidos de hoy</span>
+          <div class="stat-cabecera"><span>Pedidos de hoy</span><span class="stat-icono azul"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg></span></div>
           <h2 id="statPedidos">–</h2>
           <small id="statPedidosDetalle" class="stat-detalle"></small>
         </a>
-
         <a class="stat-card stat-link" href="reservas.html">
-          <span>Reservas de hoy</span>
+          <div class="stat-cabecera"><span>Reservas de hoy</span><span class="stat-icono violeta"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg></span></div>
           <h2 id="statReservas">–</h2>
           <small id="statReservasDetalle" class="stat-detalle"></small>
         </a>
-
         <a class="stat-card stat-link" href="mesas.html">
-          <span>Mesas ocupadas</span>
+          <div class="stat-cabecera"><span>Mesas ocupadas</span><span class="stat-icono"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg></span></div>
           <h2 id="statMesas">–</h2>
+          <div class="medidor" aria-hidden="true"><span id="medidorMesas"></span></div>
           <small id="statMesasDetalle" class="stat-detalle"></small>
         </a>
-
         <a class="stat-card stat-link" href="inventario.html">
-          <span>Alertas de inventario</span>
+          <div class="stat-cabecera"><span>Alertas de inventario</span><span class="stat-icono ambar" id="iconoAlertas"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-alerta"></use></svg></span></div>
           <h2 id="statAlertas">–</h2>
           <small class="stat-detalle">Productos en o bajo el mínimo</small>
         </a>
-
       </section>
 
       <section class="dashboard-section">
 
         <div class="panel">
-          <h3>Actividad reciente</h3>
+          <div class="panel-cabecera">
+            <div>
+              <h3>Actividad reciente</h3>
+              <p class="field-hint">Últimos movimientos de pedidos, reservas e inventario</p>
+            </div>
+          </div>
           <ul id="listaActividad" class="lista-simple lista-actividad">
-            <li>Cargando...</li>
+            <li class="cargando">Cargando actividad...</li>
           </ul>
         </div>
 
-        <div class="panel">
-          <h3>Alertas</h3>
-          <ul id="listaAlertasDashboard" class="lista-simple">
-            <li>Cargando...</li>
-          </ul>
+        <div class="columna">
+          <div class="panel">
+            <div class="panel-cabecera">
+              <div>
+                <h3>Requiere atención</h3>
+                <p class="field-hint">Reservas por cerrar y existencias bajas</p>
+              </div>
+            </div>
+            <ul id="listaAlertasDashboard" class="lista-simple">
+              <li class="cargando">Cargando...</li>
+            </ul>
+          </div>
+
+          <div class="panel">
+            <div class="panel-cabecera"><h3>Accesos rápidos</h3></div>
+            <div class="accesos">
+              <a class="acceso" href="pedidos.html?nuevo=1"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg>Nuevo pedido</a>
+              <a class="acceso" href="reservas.html?nueva=1"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg>Nueva reserva</a>
+              <a class="acceso" href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg>Ver mesas</a>
+              <a class="acceso" href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg>Inventario</a>
+            </div>
+          </div>
         </div>
 
       </section>
 
+      </div>
     </main>
 
   </div>
+
   <script src="js/auth.js"></script>
   <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
   <script src="js/dashboard.js"></script>
 </body>
 </html>

@@ -249,7 +249,7 @@
       renderizarLista(datos);
 
     } catch (error) {
-      el.lista.replaceChildren(crear('p', { clase: 'form-error', texto: error.message }));
+      el.lista.replaceChildren(Restora.estadoLista(error.message, { icono: 'alerta' }));
       el.resumen.textContent = '';
     }
   }
@@ -266,9 +266,10 @@
     }
 
     if (reservas.length === 0) {
-      el.lista.replaceChildren(crear('p', {
-        texto: filtrando ? 'No hay reservas que coincidan con los filtros.' : 'No existen reservas registradas.'
-      }));
+      el.lista.replaceChildren(Restora.estadoLista(
+        filtrando ? 'No hay reservas que coincidan con los filtros.' : 'No existen reservas registradas.',
+        { icono: filtrando ? 'buscar' : 'calendario' }
+      ));
       return;
     }
 
@@ -277,25 +278,31 @@
 
   function crearTarjeta(reserva) {
     const tarjeta = crear('article', { clase: `reservation-card ${claseEstado(reserva.estado)}` });
+    const [a, m, d] = reserva.fecha.split('-').map(Number);
+    const mes = new Date(a, m - 1, d).toLocaleDateString('es-DO', { month: 'short' }).replace('.', '');
 
     tarjeta.appendChild(crear('div', { clase: 'reservation-header' }, [
+      crear('div', { clase: 'fecha-bloque', atributos: { 'aria-hidden': 'true' } }, [
+        crear('strong', { texto: d }), crear('small', { texto: mes })
+      ]),
       crear('div', {}, [
         crear('h3', { texto: reserva.cliente }),
-        crear('p', { texto: reserva.telefono })
+        crear('p', {}, [Restora.icono('telefono', 'icono-s'), crear('span', { texto: reserva.telefono })])
       ]),
       crear('span', { clase: `reservation-status ${claseEstado(reserva.estado)}`, texto: reserva.estado })
     ]));
 
     const info = crear('div', { clase: 'reservation-info' });
-    const fila = (etiqueta, valor) => crear('p', {}, [
-      crear('strong', { texto: `${etiqueta}: ` }),
-      document.createTextNode(valor)
+    const fila = (icono, etiqueta, valor) => crear('p', {}, [
+      Restora.icono(icono, 'icono-s'),
+      crear('span', { clase: 'solo-lectores', texto: `${etiqueta}: ` }),
+      crear('span', { texto: valor })
     ]);
 
-    info.appendChild(fila('Fecha', formatearFecha(reserva.fecha)));
-    info.appendChild(fila('Horario', `${reserva.hora} – ${reserva.hora_fin}`));
-    info.appendChild(fila('Personas', String(reserva.personas)));
-    info.appendChild(fila('Mesa', `${reserva.mesa_numero} (capacidad ${reserva.mesa_capacidad})`));
+    info.appendChild(fila('calendario', 'Fecha', formatearFecha(reserva.fecha)));
+    info.appendChild(fila('reloj', 'Horario', `${reserva.hora} – ${reserva.hora_fin}`));
+    info.appendChild(fila('usuarios', 'Personas', reserva.personas === 1 ? '1 persona' : `${reserva.personas} personas`));
+    info.appendChild(fila('mesa', 'Mesa', `Mesa ${reserva.mesa_numero} · cap. ${reserva.mesa_capacidad}`));
     if (reserva.notas) info.appendChild(crear('p', { clase: 'reservation-notes', texto: reserva.notas }));
     if (reserva.por_cerrar) {
       info.appendChild(crear('p', {
@@ -306,21 +313,12 @@
     tarjeta.appendChild(info);
 
     const acciones = crear('div', { clase: 'table-actions' });
-
-    const btnVer = crear('button', { clase: 'edit-button', texto: 'Ver detalle', atributos: { type: 'button' } });
-    btnVer.addEventListener('click', () => mostrarDetalle(reserva.id));
-    acciones.appendChild(btnVer);
-
+    acciones.appendChild(Restora.boton('Ver detalle', 'secondary-button boton-compacto', () => mostrarDetalle(reserva.id), {}, 'ver'));
     if (reserva.editable) {
-      const btnEditar = crear('button', { clase: 'edit-button', texto: 'Editar', atributos: { type: 'button' } });
-      btnEditar.addEventListener('click', () => abrirEdicion(reserva.id));
-      acciones.appendChild(btnEditar);
+      acciones.appendChild(Restora.boton('Editar', 'edit-button', () => abrirEdicion(reserva.id), {}, 'editar'));
     }
-
     if (reserva.eliminable) {
-      const btnEliminar = crear('button', { clase: 'delete-button solo-admin', texto: 'Eliminar', atributos: { type: 'button' } });
-      btnEliminar.addEventListener('click', () => eliminarReserva(reserva));
-      acciones.appendChild(btnEliminar);
+      acciones.appendChild(Restora.boton('Eliminar', 'delete-button solo-admin', () => eliminarReserva(reserva), {}, 'eliminar'));
     }
 
     tarjeta.appendChild(acciones);
@@ -438,8 +436,6 @@
     el.seccionFormulario.classList.remove('hidden');
 
     await actualizarMesasDisponibles(datos.mesa_id);
-
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     el.cliente.focus();
   }
 
@@ -772,14 +768,16 @@
       ['Última modificación', formatearFechaHora(reserva.actualizado_en)]
     ];
 
-    const lista = crear('dl', { clase: 'detail-list' });
+    const ANCHOS = ['Notas', 'Horario'];
+    const lista = crear('dl', { clase: 'bloque-detalle' });
     for (const [etiqueta, valor] of filas) {
-      lista.appendChild(crear('dt', { texto: etiqueta }));
       const dd = crear('dd', { texto: valor });
       if (etiqueta === 'Estado') {
         dd.replaceChildren(crear('span', { clase: `reservation-status ${claseEstado(valor)}`, texto: valor }));
       }
-      lista.appendChild(dd);
+      lista.appendChild(crear('div', { clase: ANCHOS.includes(etiqueta) ? 'dato dato-ancho' : 'dato' }, [
+        crear('dt', { texto: etiqueta }), dd
+      ]));
     }
 
     el.contenidoDetalle.replaceChildren(lista);
@@ -787,44 +785,36 @@
     const acciones = [];
 
     for (const estado of reserva.transiciones_permitidas) {
-      const boton = crear('button', {
-        clase: estado === 'Cancelada' || estado === 'No asistió' ? 'delete-button' : 'edit-button',
-        texto: ETIQUETAS_ACCION[estado] || estado,
-        atributos: { type: 'button' }
-      });
-      boton.addEventListener('click', () => cambiarEstado(reserva, estado));
-      acciones.push(boton);
+      const negativo = estado === 'Cancelada' || estado === 'No asistió';
+      acciones.push(Restora.boton(ETIQUETAS_ACCION[estado] || estado,
+        negativo ? 'delete-button' : 'small-button boton-compacto',
+        () => cambiarEstado(reserva, estado), {}, negativo ? 'cerrar' : 'check'));
     }
 
     if (reserva.editable) {
-      const btnEditar = crear('button', { clase: 'secondary-button', texto: 'Editar datos', atributos: { type: 'button' } });
-      btnEditar.addEventListener('click', () => abrirEdicion(reserva.id));
-      acciones.push(btnEditar);
+      acciones.push(Restora.boton('Editar datos', 'secondary-button boton-compacto', () => abrirEdicion(reserva.id), {}, 'editar'));
     }
 
     if (reserva.eliminable) {
-      const btnEliminar = crear('button', { clase: 'delete-button solo-admin', texto: 'Eliminar', atributos: { type: 'button' } });
-      btnEliminar.addEventListener('click', () => eliminarReserva(reserva));
-      acciones.push(btnEliminar);
+      acciones.push(Restora.boton('Eliminar', 'delete-button solo-admin', () => eliminarReserva(reserva), {}, 'eliminar'));
     }
 
     el.accionesDetalle.replaceChildren(...acciones);
 
     if (!reserva.eliminable) {
-      el.accionesDetalle.appendChild(crear('p', {
+      el.contenidoDetalle.appendChild(crear('p', {
         clase: 'field-hint',
         texto: 'Para eliminar una reserva confirmada, primero cancélela.'
       }));
     }
     if (reserva.estado === 'Confirmada' && !reserva.transiciones_permitidas.includes('Completada')) {
-      el.accionesDetalle.appendChild(crear('p', {
+      el.contenidoDetalle.appendChild(crear('p', {
         clase: 'field-hint',
         texto: 'Podrá marcarla como completada o no asistió cuando llegue la hora de la reserva.'
       }));
     }
 
     el.seccionDetalle.classList.remove('hidden');
-    el.seccionDetalle.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function cerrarDetalle() {
@@ -835,11 +825,18 @@
   }
 
   async function cambiarEstado(reserva, estado) {
-    if (estado === 'Cancelada' &&
-        !confirm(`¿Cancelar la reserva de ${reserva.cliente}? La mesa quedará libre en ese horario.`)) {
+    if (estado === 'Cancelada' && !(await Restora.confirmar({
+      titulo: `¿Cancelar la reserva de ${reserva.cliente}?`,
+      mensaje: 'La mesa quedará libre en ese horario.',
+      aceptar: 'Cancelar reserva', cancelar: 'Volver', peligro: true
+    }))) {
       return;
     }
-    if (estado === 'No asistió' && !confirm(`¿Confirmar que ${reserva.cliente} no asistió?`)) {
+    if (estado === 'No asistió' && !(await Restora.confirmar({
+      titulo: 'Marcar como no asistió',
+      mensaje: `¿Confirmar que ${reserva.cliente} no asistió?`,
+      aceptar: 'Marcar no asistió', cancelar: 'Volver', peligro: true
+    }))) {
       return;
     }
 
@@ -870,7 +867,11 @@
   ========================================================= */
 
   async function eliminarReserva(reserva) {
-    if (!confirm(`¿Eliminar definitivamente la reserva de ${reserva.cliente}? Esta acción no se puede deshacer.`)) {
+    if (!(await Restora.confirmar({
+      titulo: `¿Eliminar la reserva de ${reserva.cliente}?`,
+      mensaje: 'Se eliminará definitivamente. Esta acción no se puede deshacer.',
+      aceptar: 'Eliminar', peligro: true
+    }))) {
       return;
     }
 
@@ -947,18 +948,13 @@
 
     // Volver a Pendiente no ayuda a cerrar: no se ofrece aquí
     for (const estado of reserva.transiciones_permitidas.filter((e) => e !== 'Pendiente')) {
-      const boton = crear('button', {
-        clase: estado === 'Completada' || estado === 'Confirmada' ? 'edit-button' : 'delete-button',
-        texto: ACCIONES_CIERRE[estado] || estado,
-        atributos: { type: 'button' }
-      });
-      boton.addEventListener('click', () => cambiarEstado(reserva, estado));
-      acciones.appendChild(boton);
+      const positivo = estado === 'Completada' || estado === 'Confirmada';
+      acciones.appendChild(Restora.boton(ACCIONES_CIERRE[estado] || estado,
+        positivo ? 'small-button boton-compacto' : 'delete-button',
+        () => cambiarEstado(reserva, estado)));
     }
 
-    const btnDetalle = crear('button', { clase: 'secondary-button', texto: 'Ver detalle', atributos: { type: 'button' } });
-    btnDetalle.addEventListener('click', () => mostrarDetalle(reserva.id));
-    acciones.appendChild(btnDetalle);
+    acciones.appendChild(Restora.boton('Ver detalle', 'secondary-button boton-compacto', () => mostrarDetalle(reserva.id)));
 
     fila.appendChild(acciones);
 
@@ -1035,6 +1031,11 @@
       mostrarAviso(error.message, 'error');
     }
     await Promise.all([cargarReservas(), cargarPorCerrar()]);
+
+    if (new URLSearchParams(location.search).get('nueva') === '1' && config) {
+      history.replaceState(null, '', location.pathname);
+      abrirNueva();
+    }
 
     // Una reserva pasa a "por cerrar" cuando termina su horario
     setInterval(cargarPorCerrar, 60000);

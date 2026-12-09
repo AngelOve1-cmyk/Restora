@@ -162,7 +162,7 @@ async function abrirNavegador() {
   const ir = async (pagina) => {
     await enviar('Page.navigate', { url: `http://127.0.0.1:${PUERTO_FRONT}/${pagina}` });
     await esperarQue(`location.pathname.endsWith('${pagina}') && document.readyState === 'complete'`, `cargar ${pagina}`);
-    // Los diálogos confirm() se aceptan y alert() se ignora (no bloquean)
+    // Por si quedara algún confirm()/alert() nativo: se aceptan sin bloquear
     await evaluar('window.confirm = () => true; window.alert = () => {}');
   };
 
@@ -223,6 +223,13 @@ async function crearPorApi(datos) {
 async function escenario(nav, bd) {
   const { evaluar, esperarQue, ir, capturar } = nav;
   const capturas = [];
+
+  // Las acciones destructivas piden confirmación en la ventana propia de RESTORA
+  const aceptarDialogo = async () => {
+    const selector = ".modal.dialogo:not(.hidden) [data-dialogo-aceptar]";
+    await esperarQue(`!!document.querySelector(${JSON.stringify(selector)})`, "ventana de confirmación");
+    await evaluar(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  };
 
   // 1. Login real
   await ir('login.html');
@@ -342,8 +349,10 @@ async function escenario(nav, bd) {
   })()`);
   await esperarQue(`document.getElementById('contenidoDetalle').textContent.includes('Cliente Editado')`, 'detalle editado');
   await evaluar(clicEnBoton('#accionesDetalle', 'Cancelar reserva'));
+  await aceptarDialogo();
   await esperarQue(`document.querySelector('#contenidoDetalle .reservation-status')?.textContent === 'Cancelada'`, 'cancelada');
   await evaluar(clicEnBoton('#accionesDetalle', 'Eliminar'));
+  await aceptarDialogo();
   await esperarQue(`!${textoTarjetas}.includes('Cliente Editado')`, 'tarjeta eliminada');
   assert.equal(await evaluar(`document.getElementById('detalleReserva').classList.contains('hidden')`), true);
   const [[{ n: restantes }]] = await bd.query('SELECT COUNT(*) n FROM reservas');
@@ -421,6 +430,7 @@ async function escenario(nav, bd) {
   await evaluar(`[...${botonesFila('Cena de Ayer')}.querySelectorAll('button')].find((b) => b.textContent === 'Completada').click()`);
   await esperarQue(`document.getElementById('resumenPorCerrar').textContent.startsWith('1 reserva por cerrar')`, 'queda una');
   await evaluar(`[...${botonesFila('Nunca Confirmó')}.querySelectorAll('button')].find((b) => b.textContent === 'Cancelar').click()`);
+  await aceptarDialogo();
   await esperarQue(`document.getElementById('panelPorCerrar').classList.contains('hidden')`, 'panel oculto');
   const [cerradas] = await bd.query("SELECT cliente, estado FROM reservas WHERE cliente IN ('Cena de Ayer', 'Nunca Confirmó') ORDER BY cliente");
   assert.deepEqual(cerradas.map((r) => `${r.cliente}:${r.estado}`), ['Cena de Ayer:Completada', 'Nunca Confirmó:Cancelada']);
