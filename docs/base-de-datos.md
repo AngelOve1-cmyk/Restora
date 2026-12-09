@@ -303,7 +303,7 @@ Aditiva: solo crea `secuencias`, `facturas`, `factura_detalle` y `factura_pedido
 | Base | Estado |
 |---|---|
 | `restora_test` | Creada desde `restora.sql`. Además, ensayo sobre una copia de los datos reales: datos intactos, esquema idéntico a `restora.sql` (15 tablas), segunda ejecución sin efecto, emisión con los datos reales y reversión |
-| `restora` (original) | **No aplicada.** Pendiente de autorización. La rama `feature/fase3-facturacion` la requiere |
+| `restora` (original) | **Aplicada el 09/12/2026.** Respaldo previo: `database/backups/restora_20261209_180829_pre_005.sql` (verificado restaurándolo: checksums idénticos). Después: 11 tablas anteriores con checksums idénticos, ventas por día idénticas y esquema **idéntico** al de `restora.sql` (15 tablas) |
 
 Procedimiento y resultados del ensayo: [migracion-005.md](migracion-005.md).
 

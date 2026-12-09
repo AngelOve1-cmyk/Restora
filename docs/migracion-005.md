@@ -3,9 +3,9 @@
 Archivo: `database/migraciones/005_facturacion.sql`.
 Esquema resultante: `database/restora.sql`, que ya incluye estos cambios.
 
-> **Estado:** probada en `restora_test`. **No se ha aplicado a `restora`.** Para aplicarla hace falta autorización expresa.
+> **Estado:** **aplicada a `restora` el 09/12/2026**, con autorización expresa y siguiendo este procedimiento. Resultados en "Aplicación en `restora`" al final del documento.
 >
-> La rama `feature/fase3-facturacion` **requiere** esta migración. Si se ejecuta contra `restora` sin migrar, fallan la página Facturación y el detalle de los pedidos, porque ese detalle consulta la factura vigente de cada pedido. Hasta aplicarla, contra `restora` debe usarse `feature/fase1-cocina`.
+> La rama `feature/fase3-facturacion` **requiere** esta migración: en una base sin migrar fallan la página Facturación y el detalle de los pedidos.
 
 ## Qué cambia
 
@@ -79,6 +79,27 @@ Sobre una **copia de los datos reales** de `restora`. Para obtenerla, en `restor
    - los checksums del paso 4 no cambian;
    - el esquema es igual al de `restora.sql`.
 7. **Arrancar la rama `feature/fase3-facturacion`.** Desde entonces no deben ejecutarse contra `restora` ramas anteriores si se quiere conservar la coherencia de la facturación. Las ramas anteriores no conocen las tablas nuevas y no las tocan, pero dejarían de mostrar las facturas.
+
+## Aplicación en `restora` (09/12/2026)
+
+1. **Antes:**
+   - Rama `feature/fase3-facturacion`, sin backend en ejecución y sin conexiones a `restora`.
+   - Comprobación previa (`SHOW TABLES LIKE 'facturas'`): 0 filas.
+   - Checksums de las 11 tablas y ventas por día guardados.
+2. **Respaldo:** `database/backups/restora_20261209_180829_pre_005.sql`.
+   - Es la copia de los datos actuales que se verificó en el ensayo (mismo SHA-256); `restora` no había cambiado desde entonces.
+   - Se volvió a verificar restaurándolo en `restora_test`: los 11 checksums son idénticos.
+   - No se sobrescribió ningún respaldo.
+3. **Ejecución:** `mysql … restora < database/migraciones/005_facturacion.sql`, con código de salida 0.
+4. **Después:**
+   - Checksums de las 11 tablas anteriores: **idénticos**.
+   - Ventas por día idénticas (09/12/2026: 1 pedido, RD$75.00).
+   - 15 tablas: las 4 nuevas presentes, secuencia `factura` = 1 y ninguna factura.
+   - Esquema **idéntico** a `database/restora.sql`.
+5. **Arranque de la aplicación** (`feature/fase3-facturacion`) contra `restora`:
+   - `facturacion.html` responde 200, la API responde 401 sin sesión y la cabecera CSP está presente; el registro no muestra errores.
+   - Consultas de solo lectura con el código de la rama: pendientes de facturar (pedido #1), vista previa (RD$75.00), detalle del pedido (sin factura) y listado (0 facturas), todas con 200.
+   - Los datos no cambiaron.
 
 ## Reversión
 

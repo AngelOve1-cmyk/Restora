@@ -111,4 +111,4 @@ Pruebas (usan la base `restora_test`, nunca `restora`):
   - anulación con motivo (solo Administrador);
   - impresión.
 
-  Requiere la migración 005, probada en `restora_test` y **todavía no aplicada a `restora`**: hasta aplicarla, contra `restora` debe usarse `feature/fase1-cocina`. Ver [docs/modulo-facturacion.md](docs/modulo-facturacion.md) y [docs/migracion-005.md](docs/migracion-005.md).
+  Requiere la migración 005, ya aplicada a `restora` el 09/12/2026. Ver [docs/modulo-facturacion.md](docs/modulo-facturacion.md) y [docs/migracion-005.md](docs/migracion-005.md).
