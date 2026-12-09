@@ -21,9 +21,9 @@ MySQL Community Server 26.10.0
 
 ## Tecnologías del frontend
 - HTML
-- CSS
+- CSS propio, sin frameworks (ver [diseno-visual.md](diseno-visual.md))
 - JavaScript
-- Bootstrap
+- Fuente Inter servida desde `frontend/fonts/` e iconos SVG propios en `frontend/img/` (la CSP no permite recursos externos)
 
 ## Tecnologías del backend
 - Node.js

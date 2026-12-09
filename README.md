@@ -12,9 +12,8 @@ El sistema permitirá gestionar mesas, reservas, pedidos, inventario, usuarios y
 
 ### Frontend
 - HTML
-- CSS
+- CSS propio (sistema visual de RESTORA, sin frameworks)
 - JavaScript
-- Bootstrap
 
 ### Backend
 - Node.js
@@ -73,6 +72,7 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - [Módulos de inventario y pedidos](docs/modulo-inventario-pedidos.md)
 - [Seguridad: autenticación, sesiones, roles y usuarios](docs/seguridad.md)
 - [Reportes y estadísticas](docs/modulo-reportes.md)
+- [Diseño visual](docs/diseno-visual.md)
 
 ## Estado actual
 
@@ -83,3 +83,4 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - Pedidos: productos de Inventario, totales, estados; descuenta existencias al confirmar y las devuelve al cancelar (transacciones).
 - Dashboard: resumen real de pedidos, reservas, mesas, alertas y actividad reciente.
 - Reportes (solo Administrador): ventas por período, ticket promedio, comparación con el período anterior, productos más vendidos y pedidos por estado, con gráficos (Chart.js).
+- Interfaz: diseño visual unificado en las 9 páginas (formularios y detalles en ventanas modales, confirmaciones propias, avisos flotantes, indicadores de carga y adaptación a móviles).

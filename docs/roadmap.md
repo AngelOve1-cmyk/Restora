@@ -13,6 +13,9 @@
 - Reservas.
 - Pedidos.
 - Inventario.
+- Rediseño visual completo (diciembre 2026): sistema visual compartido, modales,
+  confirmaciones propias, avisos flotantes y diseño adaptable en las 9 páginas.
+  Ver [diseno-visual.md](diseno-visual.md).
 
 ## Etapa 3 - Usuarios y acceso
 - Inicio de sesión.
