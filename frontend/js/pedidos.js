@@ -169,7 +169,9 @@
 
     const datos = [
       ['Estado', p.estado], ['Mesa', p.mesa_id ? `Mesa ${p.mesa_numero}` : 'Sin mesa'], ['Cliente', p.cliente || '—'],
-      ['Creado', fechaHora(p.creado_en)], ['Última actualización', fechaHora(p.actualizado_en)],
+      ['Creado', fechaHora(p.creado_en)], ['Registrado por', p.usuario || 'No registrado'],
+      ['Última actualización', fechaHora(p.actualizado_en)],
+      ...(p.entregado_en ? [['Entregado', fechaHora(p.entregado_en)]] : []),
       ['Inventario', p.existencias_descontadas ? 'Existencias descontadas' : 'Sin descontar'], ['Notas', p.notas || '—']
     ];
     el.contenidoDetalle.append(crear('dl', { clase: 'bloque-detalle' }, datos.map(([k, v]) => {
@@ -189,6 +191,8 @@
       crear('tfoot', {}, [crear('tr', {}, [crear('th', { texto: 'Total', atributos: { colspan: 3 } }), crear('th', { clase: 'numero', texto: moneda(p.total) })])])
     ])]));
 
+    el.contenidoDetalle.append(crear('h3', { clase: 'subtitulo-detalle', texto: 'Historial de estados' }), historial(p.historial || []));
+
     vaciar(el.accionesDetalle);
     if (p.editable) el.accionesDetalle.append(boton('Editar pedido', 'edit-button', () => abrirEdicion(p), {}, 'editar'));
     for (const estado of p.transiciones_permitidas) {
@@ -200,6 +204,37 @@
       el.accionesDetalle.append(crear('small', { clase: 'field-hint', texto: `Pedido ${p.estado.toLowerCase()}: estado final.` }));
     }
     el.seccionDetalle.classList.remove('hidden');
+  }
+
+  /*
+    Historial de estados (pedido_estados), en orden cronológico.
+    Los pedidos anteriores a la migración 004 no tienen registros y
+    un registro puede no tener usuario (usuario_id NULL): se indica.
+  */
+  function historial(registros) {
+    if (registros.length === 0) {
+      return crear('p', { clase: 'field-hint', texto: 'Sin registros: el pedido es anterior al historial de estados.' });
+    }
+    return crear('ol', { clase: 'historial-estados' }, registros.map((h) => {
+      const cambio = crear('div', { clase: 'historial-cambio' });
+      if (h.estado_anterior) {
+        cambio.append(
+          crear('span', { clase: `reservation-status ${claseEstado(h.estado_anterior)}`, texto: h.estado_anterior }),
+          crear('span', { texto: '→', atributos: { 'aria-label': 'pasa a' } })
+        );
+      } else {
+        cambio.append(crear('span', { texto: 'Registrado como' }));
+      }
+      cambio.append(crear('span', { clase: `reservation-status ${claseEstado(h.estado_nuevo)}`, texto: h.estado_nuevo }));
+      return crear('li', {}, [
+        cambio,
+        crear('time', { clase: 'historial-fecha', texto: fechaHora(h.creado_en), atributos: { datetime: String(h.creado_en) } }),
+        crear('span', {
+          clase: `historial-usuario${h.usuario ? '' : ' sin-usuario'}`,
+          texto: h.usuario ? `Por ${h.usuario}` : 'Usuario no registrado'
+        })
+      ]);
+    }));
   }
 
   function cerrarDetalle() {

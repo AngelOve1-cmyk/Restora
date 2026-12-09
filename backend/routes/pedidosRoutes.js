@@ -5,6 +5,7 @@ const router = express.Router();
 
 // Rutas fijas antes de /:id
 router.get('/configuracion', c.obtenerConfiguracion);
+router.get('/cocina', c.obtenerPedidosCocina);
 
 router.get('/', c.obtenerPedidos);
 router.get('/:id', c.obtenerPedidoPorId);

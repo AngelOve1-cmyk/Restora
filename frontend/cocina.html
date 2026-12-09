@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es" class="verificando-sesion">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cocina · RESTORA</title>
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/print.css">
+</head>
+<body>
+
+  <div class="dashboard-layout">
+
+    <aside class="sidebar">
+      <a class="brand" href="dashboard.html">
+        <span class="brand-logo"><svg class="icono icono-l" aria-hidden="true"><use href="img/iconos.svg#i-logo"></use></svg></span>
+        <span class="brand-texto"><strong>RESTORA</strong><span>Gestión de restaurantes</span></span>
+      </a>
+
+      <nav aria-label="Navegación principal">
+        <span class="nav-titulo">General</span>
+        <a href="dashboard.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-panel"></use></svg><span>Dashboard</span></a>
+        <span class="nav-titulo">Operación</span>
+        <a href="mesas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-mesa"></use></svg><span>Mesas</span></a>
+        <a href="reservas.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-calendario"></use></svg><span>Reservas</span></a>
+        <a href="pedidos.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-pedido"></use></svg><span>Pedidos</span></a>
+        <a href="cocina.html" class="active" aria-current="page"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cocina"></use></svg><span>Cocina</span></a>
+        <span class="nav-titulo">Gestión</span>
+        <a href="inventario.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-inventario"></use></svg><span>Inventario</span></a>
+        <a href="reportes.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-reportes"></use></svg><span>Reportes</span></a>
+        <a href="usuarios.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-usuarios"></use></svg><span>Usuarios</span></a>
+        <a href="configuracion.html" class="solo-admin"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-ajustes"></use></svg><span>Configuración</span></a>
+        <span class="nav-titulo">Cuenta</span>
+        <a href="cuenta.html"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-cuenta"></use></svg><span>Mi cuenta</span></a>
+      </nav>
+
+      <div class="sesion-usuario">
+        <span class="avatar" data-sesion="iniciales" aria-hidden="true"></span>
+        <div class="sesion-datos">
+          <strong data-sesion="nombre"></strong>
+          <small data-sesion="rol"></small>
+        </div>
+      </div>
+
+      <a href="login.html" id="btnCerrarSesion" class="logout"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-salir"></use></svg><span>Cerrar sesión</span></a>
+    </aside>
+
+    <main class="main-content">
+      <div class="contenedor">
+
+      <header class="topbar">
+        <div class="topbar-titulo">
+          <button type="button" class="boton-menu" aria-label="Abrir menú"><svg class="icono" aria-hidden="true"><use href="img/iconos.svg#i-menu"></use></svg></button>
+          <div>
+            <p class="migas">Operación</p>
+            <h1>Cocina</h1>
+            <p>Pedidos en curso, del más antiguo al más reciente. Se actualiza solo cada 15 segundos</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="estadoRefresco" class="cocina-refresco" role="status" aria-live="polite"></span>
+          <button type="button" id="btnActualizarCocina" class="secondary-button"><svg class="icono icono-s" aria-hidden="true"><use href="img/iconos.svg#i-actualizar"></use></svg>Actualizar</button>
+        </div>
+      </header>
+
+      <div id="avisoCocina" class="aviso hidden" role="status" aria-live="polite"></div>
+
+      <section id="tableroCocina" class="cocina-tablero solo-pantalla" aria-label="Pedidos en cocina">
+        <section class="cocina-columna" data-estado="Pendiente" aria-labelledby="tituloColPendiente">
+          <header class="cocina-columna-cabecera">
+            <h2 id="tituloColPendiente"><span class="cocina-punto estado-pendiente" aria-hidden="true"></span>Pendientes</h2>
+            <span class="cocina-contador" data-contador>0</span>
+          </header>
+          <div class="cocina-lista" data-lista><div class="cargando">Cargando pedidos...</div></div>
+        </section>
+        <section class="cocina-columna" data-estado="En preparación" aria-labelledby="tituloColPreparacion">
+          <header class="cocina-columna-cabecera">
+            <h2 id="tituloColPreparacion"><span class="cocina-punto estado-en-preparacion" aria-hidden="true"></span>En preparación</h2>
+            <span class="cocina-contador" data-contador>0</span>
+          </header>
+          <div class="cocina-lista" data-lista></div>
+        </section>
+        <section class="cocina-columna" data-estado="Listo" aria-labelledby="tituloColListo">
+          <header class="cocina-columna-cabecera">
+            <h2 id="tituloColListo"><span class="cocina-punto estado-listo" aria-hidden="true"></span>Listos para entregar</h2>
+            <span class="cocina-contador" data-contador>0</span>
+          </header>
+          <div class="cocina-lista" data-lista></div>
+        </section>
+      </section>
+
+      <!-- Comanda que se imprime (se rellena desde js/cocina.js al pulsar "Imprimir") -->
+      <section id="areaImpresion" class="solo-impresion" aria-hidden="true"></section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/comun.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/cocina.js"></script>
+</body>
+</html>

@@ -191,6 +191,57 @@ const obtenerPedidos = async (req, res) => {
   }
 };
 
+/*
+  Vista de cocina: pedidos en curso (Pendiente, En preparación, Listo)
+  del más antiguo al más reciente, con sus productos y la hora a la
+  que entraron en el estado actual. Dos consultas en total (sin una
+  consulta por pedido) para que el refresco periódico sea barato.
+*/
+const obtenerPedidosCocina = async (req, res) => {
+  try {
+    const [filas] = await pool.query(
+      `SELECT pe.id, pe.mesa_id, m.numero AS mesa_numero, pe.cliente, pe.estado, pe.notas,
+              pe.creado_en, pe.usuario_id, u.nombre AS usuario,
+              (SELECT MAX(h.creado_en) FROM pedido_estados h
+                WHERE h.pedido_id = pe.id AND h.estado_nuevo = pe.estado) AS estado_desde
+         FROM pedidos pe
+         LEFT JOIN mesas m ON m.id = pe.mesa_id
+         LEFT JOIN usuarios u ON u.id = pe.usuario_id
+        WHERE pe.estado IN (?)
+        ORDER BY pe.creado_en, pe.id
+        LIMIT 200`,
+      [ESTADOS_ACTIVOS]
+    );
+
+    const lineas = new Map(filas.map((p) => [p.id, []]));
+    if (filas.length > 0) {
+      const [detalle] = await pool.query(
+        `SELECT d.pedido_id, d.producto_id, p.nombre AS producto, d.cantidad
+           FROM pedido_detalle d JOIN productos p ON p.id = d.producto_id
+          WHERE d.pedido_id IN (?) ORDER BY d.pedido_id, d.id`,
+        [[...lineas.keys()]]
+      );
+      for (const d of detalle) lineas.get(d.pedido_id).push({ producto_id: d.producto_id, producto: d.producto, cantidad: d.cantidad });
+    }
+
+    res.json({
+      generado_en: new Date().toISOString(),
+      pedidos: filas.map((p) => {
+        const detalle = lineas.get(p.id);
+        return {
+          ...p,
+          estado_desde: p.estado_desde || p.creado_en,
+          articulos: detalle.reduce((s, d) => s + d.cantidad, 0),
+          detalle,
+          transiciones_permitidas: TRANSICIONES[p.estado] || []
+        };
+      })
+    });
+  } catch (error) {
+    responderError(res, error, 'Error al obtener los pedidos de cocina');
+  }
+};
+
 const obtenerPedidoPorId = async (req, res) => {
   try {
     const id = idValido(req.params.id);
@@ -329,5 +380,5 @@ const cambiarEstadoPedido = async (req, res) => {
 };
 
 module.exports = {
-  obtenerConfiguracion, obtenerPedidos, obtenerPedidoPorId, crearPedido, actualizarPedido, cambiarEstadoPedido
+  obtenerConfiguracion, obtenerPedidos, obtenerPedidosCocina, obtenerPedidoPorId, crearPedido, actualizarPedido, cambiarEstadoPedido
 };
