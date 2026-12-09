@@ -56,7 +56,11 @@
 - Productos más vendidos.
 - Estado del inventario.
 - Estado (diciembre 2026): indicadores del día, alertas y actividad reciente
-  con datos reales. Pendiente: productos más vendidos y reportes por período.
+  con datos reales.
+- Reportes y estadísticas (diciembre 2026, solo Administrador): ventas por día,
+  semana, mes o período personalizado, comparación con el período anterior,
+  productos más vendidos y pedidos por estado, con gráficos de Chart.js.
+  Ver [modulo-reportes.md](modulo-reportes.md).
 
 ## Etapa 8 - Pruebas
 - Pruebas de los módulos.

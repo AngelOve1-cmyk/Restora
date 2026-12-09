@@ -89,6 +89,7 @@ Express
 | Reservas | Ver, crear, editar, cambiar estado (confirmar, cancelar, cerrar) | Además, eliminar reservas |
 | Pedidos | Todo: crear, editar, cambiar estado | Todo |
 | Inventario | Consultar productos, categorías, historial y alertas | Además, gestionar productos y categorías y registrar entradas y salidas |
+| Reportes | Sin acceso (ni la página ni `/api/reportes`) | Ventas, productos más vendidos y pedidos por estado |
 | Usuarios | Sin acceso | Consultar, crear, editar, asignar rol, activar o desactivar, restablecer contraseñas |
 | Mi cuenta | Ver sus datos y cambiar su contraseña | Igual |
 

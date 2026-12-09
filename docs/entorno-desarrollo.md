@@ -31,7 +31,7 @@ MySQL Community Server 26.10.0
 
 ## Herramientas adicionales
 - Live Server (ya no se usa: el backend sirve la página en `http://localhost:3000`)
-- Chart.js
+- Chart.js 4 (dependencia npm del backend; el servidor la publica en `/vendor/chart.umd.min.js` porque la CSP no permite scripts de otros dominios)
 
 ## Estado del entorno
 El entorno de desarrollo se encuentra configurado para iniciar el desarrollo de los módulos principales del sistema Restora.

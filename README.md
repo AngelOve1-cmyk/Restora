@@ -72,6 +72,7 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - [Módulo de reservas](docs/modulo-reservas.md)
 - [Módulos de inventario y pedidos](docs/modulo-inventario-pedidos.md)
 - [Seguridad: autenticación, sesiones, roles y usuarios](docs/seguridad.md)
+- [Reportes y estadísticas](docs/modulo-reportes.md)
 
 ## Estado actual
 
@@ -81,3 +82,4 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - Inventario: productos, categorías, entradas y salidas con historial, alertas de existencias bajas.
 - Pedidos: productos de Inventario, totales, estados; descuenta existencias al confirmar y las devuelve al cancelar (transacciones).
 - Dashboard: resumen real de pedidos, reservas, mesas, alertas y actividad reciente.
+- Reportes (solo Administrador): ventas por período, ticket promedio, comparación con el período anterior, productos más vendidos y pedidos por estado, con gráficos (Chart.js).
