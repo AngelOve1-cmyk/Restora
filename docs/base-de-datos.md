@@ -20,6 +20,7 @@ Las pruebas comprueban con `SELECT DATABASE()` que están conectadas a `restora_
 | `database/migraciones/001_reservas_disponibilidad.sql` | Cambios para actualizar una base creada antes del módulo de reservas actual. |
 | `database/migraciones/002_inventario_pedidos.sql` | Tablas de Inventario y Pedidos (solo `CREATE TABLE`). |
 | `database/migraciones/003_autenticacion.sql` | Columnas de `usuarios` (activo, último acceso), CHECK de rol y tabla `sesiones`. |
+| `database/migraciones/004_cimientos_datos.sql` | Autor y fecha de entrega en `pedidos`, historial `pedido_estados`, autor en `movimientos_inventario` y tabla `configuracion_restaurante`. Ver [migracion-004.md](migracion-004.md). |
 | `database/usuarios.sql` | Vacío. La tabla `usuarios` está definida en `restora.sql`. |
 | `database/backups/` | Respaldos locales. **Ignorada por Git** (contiene datos y hashes de contraseñas). |
 
@@ -108,12 +109,29 @@ Funcionamiento: [seguridad.md](seguridad.md).
 |---|---|---|
 | id | INT PK AUTO_INCREMENT | Número del pedido |
 | mesa_id | INT NULL FK → mesas.id | ON DELETE **RESTRICT**. NULL = sin mesa |
+| usuario_id | INT NULL FK → usuarios.id | Quién lo registró (RESTRICT). NULL en los pedidos anteriores a la migración 004 |
 | cliente | VARCHAR(100) NULL | Obligatorio (en la API) si no hay mesa |
 | estado | VARCHAR(20) | CHECK: `Pendiente`, `En preparación`, `Listo`, `Entregado`, `Cancelado` |
 | notas | VARCHAR(255) NULL | |
 | total | DECIMAL(10,2) | Calculado por el backend |
 | existencias_descontadas | TINYINT(1) | 1 mientras las existencias del pedido estén descontadas |
 | creado_en, actualizado_en | TIMESTAMP | Fecha y hora del pedido |
+| entregado_en | TIMESTAMP NULL | Momento de la entrega = **fecha de la venta**. Se fija al pasar a Entregado y no cambia después. CHECK: no es NULL si y solo si el estado es Entregado |
+
+Índices: `estado`, `creado_en`, `mesa_id`, `usuario_id` y `(estado, entregado_en)` (reportes de ventas).
+
+### pedido_estados
+
+Historial de estados de cada pedido (migración 004). Se escribe en la misma transacción que el cambio de estado.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | INT PK AUTO_INCREMENT | |
+| pedido_id | INT FK → pedidos.id | ON DELETE CASCADE |
+| estado_anterior | VARCHAR(20) NULL | NULL = registro del pedido (nace Pendiente). CHECK: estado válido y distinto del nuevo |
+| estado_nuevo | VARCHAR(20) | CHECK: uno de los 5 estados. **UNIQUE (pedido_id, estado_nuevo)**: sin ciclos de estados, cada uno se alcanza como mucho una vez |
+| usuario_id | INT NULL FK → usuarios.id | Quién hizo el cambio (RESTRICT). La aplicación siempre lo registra |
+| creado_en | TIMESTAMP | Fecha y hora del cambio |
 
 ### pedido_detalle
 
@@ -136,9 +154,28 @@ Funcionamiento: [seguridad.md](seguridad.md).
 | cantidad_anterior, cantidad_nueva | INT | Existencias antes y después |
 | motivo | VARCHAR(255) NULL | |
 | pedido_id | INT NULL FK → pedidos.id | Movimiento generado por un pedido (confirmar o cancelar) |
+| usuario_id | INT NULL FK → usuarios.id | Quién hizo el movimiento (RESTRICT). NULL en los anteriores a la migración 004 |
 | creado_en | TIMESTAMP | |
 
 Detalles y reglas: [modulo-inventario-pedidos.md](modulo-inventario-pedidos.md).
+
+### configuracion_restaurante
+
+Una sola fila (`id = 1`, CHECK). Datos del restaurante e impuestos para los documentos imprimibles. Ver [configuracion.md](configuracion.md).
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| id | TINYINT PK | Siempre 1 |
+| nombre | VARCHAR(100) | Por defecto `RESTORA` |
+| rnc | VARCHAR(11) NULL | Solo dígitos (9 u 11) |
+| direccion | VARCHAR(255) NULL | |
+| telefono | VARCHAR(30) NULL | |
+| moneda | VARCHAR(8) | Por defecto `RD$` |
+| itbis_porcentaje, servicio_porcentaje | DECIMAL(5,2) | Por defecto 0. CHECK de 0 a 100 |
+| precios_incluyen_impuestos | TINYINT(1) | Por defecto 1 (el precio es el importe final) |
+| pie_documentos | VARCHAR(255) NULL | |
+| actualizado_por | INT NULL FK → usuarios.id | Autor del último cambio (RESTRICT) |
+| actualizado_en | TIMESTAMP | |
 
 ### Relaciones
 
@@ -151,6 +188,11 @@ categorias 1 ──── N productos               (productos.categoria_id, NUL
 productos  1 ──── N movimientos_inventario  (CASCADE)
 pedidos    1 ──── N movimientos_inventario  (movimientos.pedido_id, NULL si es manual, RESTRICT)
 usuarios   1 ──── N sesiones                (CASCADE)
+pedidos    1 ──── N pedido_estados          (CASCADE)
+usuarios   1 ──── N pedidos                 (pedidos.usuario_id, autor, RESTRICT)
+usuarios   1 ──── N pedido_estados          (autor de cada cambio, RESTRICT)
+usuarios   1 ──── N movimientos_inventario  (autor, RESTRICT)
+usuarios   1 ──── 1 configuracion_restaurante (actualizado_por, RESTRICT)
 ```
 
 ## Configuración de la conexión
@@ -221,6 +263,22 @@ Verificación previa (debe devolver 0 filas): `SELECT id, rol FROM usuarios WHER
 | `restora_test` | Creada desde `restora.sql`. |
 | `restora` (original) | **Aplicada el 09/12/2026.** Respaldo previo: `database/backups/restora_20261209_055159_pre_migracion_003.sql`, verificado restaurándolo en una base temporal (checksums de las 8 tablas idénticos). Se ensayó antes en esa copia. Después: esquema **idéntico** al de `restora.sql` (9 tablas); las columnas originales de `usuarios` no cambiaron (comparadas con un hash MD5) y las demás tablas conservan sus checksums. La cuenta existente quedó activa y con rol Administrador. |
 
+## Migración 004 (cimientos de datos, segunda etapa)
+
+Aditiva. Añade:
+- a `pedidos`: `usuario_id`, `entregado_en`, sus índices y el CHECK `chk_pedidos_entregado`;
+- a `movimientos_inventario`: `usuario_id`;
+- las tablas `pedido_estados` y `configuracion_restaurante`.
+
+El único `UPDATE` rellena `entregado_en` con el `actualizado_en` de los pedidos ya entregados y conserva ese `actualizado_en`. Los registros anteriores quedan sin autor y sin historial: no se inventan datos.
+
+| Base | Estado |
+|---|---|
+| `restora_test` | Creada desde `restora.sql`. Además, ensayo completo (datos sintéticos, copia de los datos reales, esquema y reversión) |
+| `restora` (original) | **No aplicada.** Pendiente de autorización. Respaldo previo ya creado y verificado: `database/backups/restora_20261209_160754_pre_004.sql` |
+
+Procedimiento, comprobaciones y resultados del ensayo: [migracion-004.md](migracion-004.md).
+
 ## Respaldos
 
 ### Crear un respaldo
@@ -232,9 +290,11 @@ mysqldump -u root -p --default-character-set=utf8mb4 --single-transaction \
 
 En XAMPP (Windows), `mysqldump` está en `C:\xampp\mysql\bin\`.
 
+Sin `--databases` (como el respaldo de la migración 004), el archivo no incluye `CREATE DATABASE` ni `USE`. En ese caso se carga directamente en una base de pruebas: `mysql -u root -p restora_test < respaldo.sql`.
+
 ### Verificar un respaldo sin tocar `restora`
 
-El respaldo incluye `CREATE DATABASE restora` y `USE restora`. **No lo cargue tal cual para verificarlo:** sobrescribiría la base original. En su lugar:
+Con `--databases`, el respaldo incluye `CREATE DATABASE restora` y `USE restora`. **No lo cargue tal cual para verificarlo:** sobrescribiría la base original. En su lugar:
 
 1. Haga una copia del archivo cambiando el nombre de la base:
    ```bash

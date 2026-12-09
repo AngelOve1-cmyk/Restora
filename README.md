@@ -61,7 +61,9 @@ El sistema permitirá gestionar mesas, reservas, pedidos, inventario, usuarios y
 
 Si la base `restora` ya existía, hay que aplicarle las migraciones pendientes de `database/migraciones/` en orden (ver [Base de datos](docs/base-de-datos.md)).
 
-Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_test`, nunca `restora`).
+Pruebas (usan la base `restora_test`, nunca `restora`):
+- `npm run test:preparar` y después `npm test`: pruebas unitarias y de integración.
+- `npm run test:e2e`: pruebas en el navegador (reservas y configuración). Requiere Chrome o Edge y el puerto 3000 libre.
 
 ## Documentación
 
@@ -73,6 +75,8 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - [Seguridad: autenticación, sesiones, roles y usuarios](docs/seguridad.md)
 - [Reportes y estadísticas](docs/modulo-reportes.md)
 - [Diseño visual](docs/diseno-visual.md)
+- [Configuración del restaurante y documentos imprimibles](docs/configuracion.md)
+- [Migración 004: cimientos de datos](docs/migracion-004.md)
 
 ## Estado actual
 
@@ -83,4 +87,12 @@ Pruebas: `npm run test:preparar` y después `npm test` (usan la base `restora_te
 - Pedidos: productos de Inventario, totales, estados; descuenta existencias al confirmar y las devuelve al cancelar (transacciones).
 - Dashboard: resumen real de pedidos, reservas, mesas, alertas y actividad reciente.
 - Reportes (solo Administrador): ventas por período, ticket promedio, comparación con el período anterior, productos más vendidos y pedidos por estado, con gráficos (Chart.js).
-- Interfaz: diseño visual unificado en las 9 páginas (formularios y detalles en ventanas modales, confirmaciones propias, avisos flotantes, indicadores de carga y adaptación a móviles).
+- Interfaz: diseño visual unificado en todas las páginas (formularios y detalles en ventanas modales, confirmaciones propias, avisos flotantes, indicadores de carga y adaptación a móviles).
+- Segunda etapa, Fase 0 (rama `feature/fase0-cimientos`):
+  - historial de estados de los pedidos;
+  - fecha fiable de entrega (`entregado_en`) para los reportes;
+  - registro de quién crea cada pedido y quién hace cada movimiento;
+  - página **Configuración** (datos del restaurante, moneda, ITBIS y servicio, al 0 % por defecto);
+  - estilos de impresión reutilizables (`print.css`).
+
+  Requiere la migración 004, todavía no aplicada a `restora`.

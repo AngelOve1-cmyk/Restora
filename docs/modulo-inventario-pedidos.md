@@ -29,6 +29,11 @@ Inventario es la **única fuente** de productos y existencias. Pedidos no tiene 
 - Subtotales y total calculados por el backend con el precio vigente del producto. El precio se **copia** en el pedido, así que cambiar después el precio en Inventario no altera los pedidos ya registrados.
 - Listado con filtros: en curso, todos o un estado concreto; fecha de creación; mesa; búsqueda por cliente o número.
 - Detalle con líneas, total, fechas y estado del inventario. Fecha y hora se guardan en `creado_en` y `actualizado_en`.
+- Trazabilidad (migración 004):
+  - el pedido guarda **quién lo registró** (`usuario_id`; en la API, `usuario`) y la **fecha de entrega** (`entregado_en`);
+  - cada cambio de estado, incluido el alta, queda en `pedido_estados` con el estado anterior, el nuevo, el usuario y la fecha;
+  - `GET /api/pedidos/:id` devuelve ese `historial`;
+  - los movimientos de inventario guardan también su autor.
 - Edición de mesa, cliente, notas y productos mientras el pedido está **Pendiente**.
 
 ### Estados y existencias
@@ -95,7 +100,9 @@ Si se quita el `FOR UPDATE` de los productos, las pruebas de concurrencia sobre 
 | `GET /:id` | Incluye `detalle`, `editable` y `transiciones_permitidas` |
 | `POST /` | `{ mesa_id?, cliente?, notas?, productos: [{ producto_id, cantidad }] }`. Requiere mesa o cliente. Un producto repetido suma sus cantidades |
 | `PUT /:id` | Mismo cuerpo. Solo si está Pendiente (si no, 409 `pedido_no_editable`) |
-| `PATCH /:id/estado` | `{ estado }`. 409 `transicion_no_permitida` o `existencias_insuficientes` (con `faltantes`) |
+| `PATCH /:id/estado` | `{ estado }`. 409 `transicion_no_permitida`, `existencias_insuficientes` (con `faltantes`) o `transicion_duplicada`. Registra el cambio en el historial y, al entregar, `entregado_en`, en la misma transacción |
+
+Las respuestas de pedidos incluyen `usuario_id`, `usuario` (nombre de quien lo registró, o `null` en los pedidos anteriores a la migración 004) y `entregado_en`. `GET /:id` incluye además `historial`: `[{ estado_anterior, estado_nuevo, usuario_id, usuario, creado_en }]`. Los movimientos (`GET .../movimientos`) incluyen `usuario_id` y `usuario`.
 
 ### Dashboard
 
@@ -112,7 +119,8 @@ Si se quita el `FOR UPDATE` de los productos, las pruebas de concurrencia sobre 
 |---|---|
 | `database/migraciones/002_inventario_pedidos.sql` | Tablas nuevas |
 | `backend/config/pedidos.js` | Estados, transiciones y estado que descuenta |
-| `backend/utils/existencias.js` | Bloqueo de productos y único punto que cambia existencias |
+| `backend/utils/existencias.js` | Bloqueo de productos y único punto que cambia existencias (exige el usuario que hace el movimiento) |
+| `backend/utils/historialPedidos.js` | Registro y consulta del historial de estados (misma transacción, exige el usuario) |
 | `backend/validators/comunes.js`, `inventarioValidator.js`, `pedidosValidator.js` | Validación |
 | `backend/controllers/inventarioController.js`, `pedidosController.js`, `dashboardController.js` | Lógica |
 | `backend/routes/inventarioRoutes.js`, `pedidosRoutes.js`, `dashboardRoutes.js` | Rutas |
@@ -120,6 +128,7 @@ Si se quita el `FOR UPDATE` de los productos, las pruebas de concurrencia sobre 
 | `frontend/js/comun.js` | Utilidades compartidas (peticiones, DOM seguro, moneda) |
 | `frontend/js/inventario.js`, `pedidos.js`, `dashboard.js` | Lógica de cada página |
 | `backend/tests/integracion/inventario.pedidos.api.test.js` | 17 pruebas de integración y concurrencia |
+| `backend/tests/integracion/historial.trazabilidad.test.js` | 15 pruebas: historial, atomicidad (ROLLBACK), concurrencia, `entregado_en` y autores |
 
 ## Limitaciones conocidas
 
@@ -128,4 +137,5 @@ Si se quita el `FOR UPDATE` de los productos, las pruebas de concurrencia sobre 
 - El inventario cuenta **unidades enteras** del producto vendido. No hay recetas (descontar ingredientes por plato) ni unidades fraccionarias (kg, litros).
 - Crear un pedido para una mesa **no cambia** el estado físico de la mesa (Disponible u Ocupada); se sigue cambiando en Mesas.
 - (Resuelto en la etapa de seguridad) La API exige sesión, y los cambios en Inventario (productos, categorías, entradas y salidas) son solo para el rol Administrador. Ver [seguridad.md](seguridad.md).
-- El Dashboard muestra datos del día. Todavía no hay reportes por período ni de productos más vendidos.
+- El Dashboard muestra datos del día. Los reportes por período y de productos más vendidos están en [modulo-reportes.md](modulo-reportes.md).
+- Los pedidos y movimientos anteriores a la migración 004 no tienen autor ni historial: no se conocen y no se inventan.

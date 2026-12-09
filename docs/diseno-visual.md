@@ -24,15 +24,20 @@ Los valores viven como variables CSS en la sección **1. TOKENS** de `frontend/c
 
 1. Tokens · 2. Base · 3. Layout (barra lateral, cabecera) · 4. Botones · 5. Formularios ·
 6. Avisos, etiquetas y estados · 7. Modales · 8. Tarjetas, paneles y tablas · 9. Mesas ·
-10. Reservas · 11. Pedidos · 12. Inventario · 13. Reportes · 14. Usuarios y Mi cuenta ·
-15. Login · 16. Responsive.
+10. Reservas · 11. Pedidos · 12. Inventario · 13. Reportes · 14. Usuarios, Mi cuenta y
+Configuración · 15. Login · 16. Responsive.
+
+Los documentos imprimibles (facturas internas y comandas) tienen su propia hoja,
+`frontend/css/print.css`; ver [configuracion.md](configuracion.md).
 
 ## Componentes
 
 | Componente | Clases | Notas |
 |---|---|---|
 | Botones | `small-button` (principal), `secondary-button`, `edit-button`, `delete-button`, `boton-peligro`, `boton-compacto`, `btn-icono` | `Restora.boton(texto, clase, alHacerClic, atributos, icono)` añade el icono |
-| Indicadores | `stat-card`, `stat-icono` (`azul`, `violeta`, `ambar`, `rojo`), `stat-destacada`, `medidor` | Dashboard e Inventario |
+| Indicadores | `stat-card`, `stat-icono` (`azul`, `violeta`, `ambar`, `rojo`), `stat-destacada`, `medidor` | Dashboard e Inventario. La cifra ajusta su tamaño al ancho de la tarjeta (`container-type: inline-size` y `clamp(16px, 13.5cqi, 28px)`): un importe como RD$999,999.99 cabe sin recortarse, y en tarjetas anchas se mantienen los 28 px |
+| Campos con unidad | `campo-sufijo` (por ejemplo, `%`) y `opcional` en la etiqueta | Configuración |
+| Documentos | `documento`, `documento-ticket` y demás clases de `print.css` | Vista previa e impresión |
 | Etiquetas | `tag tag-verde/ambar/rojo/azul/violeta/gris`, `reservation-status estado-*` | El estado siempre lleva texto, no solo color |
 | Avisos | `.aviso[role=status]` = aviso flotante (toast) · `.aviso[role=alert]` = error en la página | El JS de cada módulo no cambia: solo el estilo |
 | Estados vacíos y de carga | `estado-vacio`, `cargando`, `fila-vacia`, `lista-vacia` | `Restora.estadoLista(texto, { icono })` |
@@ -66,6 +71,7 @@ Los valores viven como variables CSS en la sección **1. TOKENS** de `frontend/c
 | Reportes | Misma funcionalidad y gráficos; integrado en el nuevo encabezado y estilo de tarjetas |
 | Usuarios | Avatar con iniciales y correo, insignia de rol, indicador de estado de la cuenta; formularios en modales |
 | Mi cuenta | Tarjeta de perfil (avatar, rol, duración de la sesión) y tarjeta de cambio de contraseña |
+| Configuración (Fase 0 de la segunda etapa) | Tres tarjetas de formulario, vista previa del documento en vivo, barra de acciones con estado de los cambios y prueba de impresión. Solo Administrador; enlace con el icono `i-ajustes` en la sección Gestión del menú |
 
 Los enlaces "Nuevo pedido" y "Nueva reserva" del dashboard abren directamente el formulario
 (`pedidos.html?nuevo=1`, `reservas.html?nueva=1`).
@@ -88,6 +94,9 @@ nunca dependen solo del color (siempre llevan texto).
 
 - `npm test`: 199 pruebas; `npm run test:e2e`: 17 pasos en Chrome (actualizado para aceptar
   la ventana de confirmación propia en lugar de `confirm()`).
+- Fase 0 de la segunda etapa:
+  - `npm test`: 226 pruebas;
+  - `npm run test:e2e`: 17 + 14 pasos. Configuración, tarjeta de ventas medida en 10 anchos de pantalla (de 1600 a 360 px), impresión emulada, y ni errores de JavaScript ni infracciones de la CSP en las 9 páginas.
 - Recorrido en Chrome sin interfaz (base `restora_test`) por las 9 páginas en escritorio
   (1366 px) y móvil (390 px): modales (abrir, Escape, X, fondo, apilados), confirmaciones,
   creación y edición, permisos de Empleado, 3 gráficos de Chart.js, sin desplazamiento

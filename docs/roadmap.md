@@ -75,3 +75,23 @@
 - Documentación técnica.
 - Diagramas.
 - Presentación final.
+
+## Segunda etapa de desarrollo (diciembre 2026)
+
+Plan por fases aprobado. Cada fase se desarrolla en su propia rama y se revisa antes de empezar la siguiente.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0. Cimientos de datos | Historial de estados de pedidos, fecha fiable de entrega (`entregado_en`), autor de pedidos y movimientos, configuración del restaurante, `print.css`, corrección de la tarjeta de ventas | **Implementada** en la rama `feature/fase0-cimientos`. Migración 004 probada en `restora_test`; **pendiente de autorización para `restora`**. Ver [migracion-004.md](migracion-004.md) y [configuracion.md](configuracion.md) |
+| 1. Comandas para cocina | Pantalla de cocina, notas por línea, comanda imprimible | Pendiente |
+| 2. Clientes | Ficha, historial de reservas y pedidos, vínculo reserva → pedido | Pendiente |
+| 3. Facturación interna | Una factura por uno o varios pedidos de la misma cuenta de mesa, impuestos configurables, numeración, anulación, impresión | Pendiente |
+| 4. Notificaciones | Alertas persistentes con deduplicación y lectura por usuario | Pendiente |
+| 5. Inteligencia de negocio | Horas pico, clientes frecuentes, KPIs y comparaciones | Pendiente |
+| 6. Empleados y turnos | Empleados, turnos y asistencia (roles: siguen siendo Administrador y Empleado) | Pendiente |
+
+Decisiones ya tomadas:
+- La facturación será **interna** (no fiscal).
+- El ITBIS y el cargo por servicio son configurables y empiezan en 0 %.
+- Por ahora no hay roles nuevos.
+- Los clientes antiguos solo se vincularán por teléfono después de una simulación autorizada.

@@ -9,7 +9,7 @@ página no contiene datos de ejemplo.
 | Regla | Detalle |
 |---|---|
 | Solo pedidos **Entregado** | Los pedidos `Cancelado` no son ventas. Tampoco los que siguen en curso (`Pendiente`, `En preparación`, `Listo`) |
-| Fecha de la venta = momento de la entrega | Se usa `pedidos.actualizado_en`. "Entregado" es un estado final: después de entregarlo el pedido ya no se puede modificar, así que esa columna guarda el momento de la entrega |
+| Fecha de la venta = momento de la entrega | Se usa `pedidos.entregado_en` (migración 004), que se fija al pasar a Entregado y no cambia después. Antes se usaba `actualizado_en`; la migración copió ese mismo valor en los pedidos ya entregados, así que los reportes históricos no cambian. Una modificación posterior de la fila ya no puede mover una venta de día |
 | Importe | `pedidos.total` para las ventas y `pedido_detalle.subtotal` para cada producto. Son los precios del momento del pedido: cambiar un precio en Inventario no altera los reportes anteriores |
 | Ticket promedio | Ingresos ÷ pedidos entregados, calculado en centavos y redondeado a 2 decimales |
 | Pedidos por estado | Usa la **fecha de creación**: pedidos registrados en el período y su estado actual. Sirve para ver cuántos se cancelaron o siguen en curso |
@@ -58,7 +58,7 @@ Los parámetros no válidos responden 400 con `mensaje` y `errores` por campo.
 
 No hizo falta ninguna migración: el módulo usa las tablas existentes (`pedidos`, `pedido_detalle`, `productos` y `categorias`).
 
-Mejora opcional para el futuro, **no aplicada**: añadir `pedidos.entregado_en` (rellenada desde `actualizado_en` para los pedidos ya entregados) y un índice `(estado, entregado_en)`. Así la fecha de entrega no dependería de que un pedido entregado nunca vuelva a actualizarse, y las consultas serían más rápidas con muchos pedidos. Con el volumen actual no es necesaria.
+**Aplicado en la Fase 0 de la segunda etapa (migración 004, probada en `restora_test`):** `pedidos.entregado_en`, rellenada desde `actualizado_en` para los pedidos ya entregados, y el índice `(estado, entregado_en)`. La fecha de entrega ya no depende de que un pedido entregado nunca vuelva a actualizarse. El Dashboard ("Ventas de hoy") usa el mismo criterio: pedidos **entregados hoy**. Antes contaba los pedidos creados hoy que ya estaban entregados.
 
 ## Archivos
 

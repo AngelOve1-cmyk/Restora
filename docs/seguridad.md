@@ -91,6 +91,7 @@ Express
 | Inventario | Consultar productos, categorías, historial y alertas | Además, gestionar productos y categorías y registrar entradas y salidas |
 | Reportes | Sin acceso (ni la página ni `/api/reportes`) | Ventas, productos más vendidos y pedidos por estado |
 | Usuarios | Sin acceso | Consultar, crear, editar, asignar rol, activar o desactivar, restablecer contraseñas |
+| Configuración del restaurante | Consultar por la API (`GET /api/configuracion`); sin acceso a la página | Consultar y modificar (página Configuración) |
 | Mi cuenta | Ver sus datos y cambiar su contraseña | Igual |
 
 Reglas de la administración de usuarios:
@@ -129,6 +130,8 @@ Reglas de la administración de usuarios:
 | `DELETE /api/reservas/:id` | Administrador | Antes abierto |
 | `POST/PUT/DELETE /api/inventario/...` y `POST .../movimientos` | Administrador | Antes abiertos |
 | Resto de `/api/*` | Con sesión | Antes abiertos |
+| `GET /api/configuracion` | Con sesión | Configuración del restaurante (segunda etapa, Fase 0) |
+| `PUT /api/configuracion` | Administrador | Modifica la configuración; guarda quién la cambió |
 
 ## Estructura de usuarios
 
@@ -177,4 +180,4 @@ Detalle en [base-de-datos.md](base-de-datos.md).
 - La aplicación funciona por **HTTP** en local. En un despliegue real debe servirse por HTTPS con `COOKIE_SECURE=true`.
 - El límite de intentos de login está en memoria: se reinicia con el servidor y no se comparte entre varias instancias.
 - No hay recuperación de contraseña por correo: la restablece un administrador.
-- No hay registro de auditoría de quién hizo cada cambio (por ejemplo, qué empleado creó un pedido).
+- Desde la migración 004 se registra quién creó cada pedido, quién hizo cada cambio de estado, quién hizo cada movimiento de inventario y quién modificó la configuración. No hay todavía un registro de auditoría general del resto de operaciones (mesas, reservas, usuarios).
